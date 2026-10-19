@@ -11,7 +11,7 @@ import '../../../downloader/logic/downloader_service.dart';
 /// filename, e.g. `Rakul_Preet_Singh_Images9.jpg`.
 ///
 /// URL pattern for a gallery page:
-///   https://www.teluguone.com/photos/gallery/<actor-slug>-photos-<id>.html
+///   `https://www.teluguone.com/photos/gallery/<actor-slug>-photos-<id>.html`
 class TeluguOneParser implements SiteParser {
   // Gallery index — extracts individual gallery page links from a profile/actor
   // listing page.
@@ -192,7 +192,9 @@ class TeluguOneParser implements SiteParser {
 
     // Must be under the uploads path
     if (!src.contains('/photos/uploadsExt/uploads/') &&
-        !src.contains('/photos/uploads/')) return null;
+        !src.contains('/photos/uploads/')) {
+      return null;
+    }
 
     // Exclude noise paths
     if (src.contains('/photos/assets/images/')) return null;

@@ -5,9 +5,7 @@ import '../../../download_manager/logic/download_manager.dart';
 /// Riverpod provider for the DownloadManagerController.
 final downloadManagerControllerProvider =
     ChangeNotifierProvider<DownloadManagerController>((ref) {
-      final controller = DownloadManagerController();
-      ref.onDispose(controller.dispose);
-      return controller;
+      return DownloadManagerController();
     });
 
 class DownloadManagerController extends ChangeNotifier {

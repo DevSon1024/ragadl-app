@@ -4,10 +4,10 @@ This document serves as the absolute source of truth for any AI agent or LLM ass
 
 ## 1. Core Development Philosophy
 
-- **Goal:** Ragadl App is a high-performance cross-platform application built with Flutter and Dart, designed for scraping, viewing, and managing high-fidelity image galleries.[cite: 3]
-- **Flawless Execution:** The app MUST work smoothly without any bottleneck bugs. Performance regressions, UI lag, and stuttering (especially during grid scrolling and image loading) are unacceptable.[cite: 3]
-- **Zero Crash Tolerance:** Improve code robustness to ensure the app does not crash under any circumstances. Always prioritize graceful degradation (e.g., showing a fallback UI or empty state) over throwing unhandled exceptions during network failures or DOM structure changes.[cite: 3]
-- **No Hallucinations:** Only use existing APIs, classes, and resources within the project. If you are unsure about an existing implementation, ask Devson to fetch the file contents rather than guessing.[cite: 3]
+- **Goal:** Ragadl App is a high-performance cross-platform application built with Flutter and Dart, designed strictly for user-initiated paste-link gallery scraping, background downloading, and local download history management.
+- **Flawless Execution:** The app MUST work smoothly without any bottleneck bugs. Performance regressions, UI lag, and stuttering (especially during grid scrolling and image loading) are unacceptable.
+- **Zero Crash Tolerance:** Improve code robustness to ensure the app does not crash under any circumstances. Always prioritize graceful degradation (e.g., showing a fallback UI or empty state) over throwing unhandled exceptions during network failures or DOM structure changes.
+- **No Hallucinations:** Only use existing APIs, classes, and resources within the project. If you are unsure about an existing implementation, ask Devson to fetch the file contents rather than guessing.
 
 ## 2. UI / Flutter Guidelines
 

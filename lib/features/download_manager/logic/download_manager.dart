@@ -637,6 +637,8 @@ class DownloadManager extends ChangeNotifier {
       siteFolderName = 'Behindwoods';
     } else if (lowerHost.contains('teluguone.com')) {
       siteFolderName = 'TeluguOne';
+    } else if (lowerHost.contains('hamaraphotos.com')) {
+      siteFolderName = 'HamaraPhotos';
     } else {
       siteFolderName = host;
     }

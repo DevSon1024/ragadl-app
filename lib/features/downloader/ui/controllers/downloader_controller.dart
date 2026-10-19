@@ -10,11 +10,7 @@ import '../../../gallery_links/logic/parsers/site_parser.dart';
 final downloaderControllerProvider =
     ChangeNotifierProvider.autoDispose<DownloaderController>((ref) {
       final service = DownloaderService();
-      final controller = DownloaderController(service);
-      ref.onDispose(() {
-        controller.dispose();
-      });
-      return controller;
+      return DownloaderController(service);
     });
 
 class DownloaderController extends ChangeNotifier {
