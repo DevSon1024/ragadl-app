@@ -397,19 +397,25 @@ class _RecyclePageState extends State<RecyclePage> with SingleTickerProviderStat
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('Set Auto-Delete Period'),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: _autoDeleteOptions.map((days) => RadioListTile<int>(
-                        title: Text('$days Days'),
-                        value: days,
-                        groupValue: _autoDeleteDays,
-                        onChanged: (value) {
-                          if (value != null) {
-                            _setAutoDeletePeriod(value);
-                            Navigator.pop(context);
-                          }
-                        },
-                      )).toList(),
+                    content: RadioGroup<int>(
+                      groupValue: _autoDeleteDays,
+                      onChanged: (value) {
+                        if (value != null) {
+                          _setAutoDeletePeriod(value);
+                          Navigator.pop(context);
+                        }
+                      },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: _autoDeleteOptions
+                            .map(
+                              (days) => RadioListTile<int>(
+                                title: Text('$days Days'),
+                                value: days,
+                              ),
+                            )
+                            .toList(),
+                      ),
                     ),
                     actions: [
                       TextButton(

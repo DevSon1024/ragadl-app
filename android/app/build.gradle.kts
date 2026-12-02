@@ -16,8 +16,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.devson.ragadl"
-    compileSdk = 36
-    ndkVersion = "27.0.12077973"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -25,13 +25,13 @@ android {
     }
 
     kotlinOptions {
-        jvmTarget = "17"
+        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
         applicationId = "com.devson.ragadl"
         minSdk = 25
-        targetSdk = 35
+        targetSdk = flutter.targetSdkVersion
         versionCode = 360
         versionName = "3.6.0"
         multiDexEnabled = true
@@ -39,10 +39,18 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
-            storePassword = keystoreProperties["storePassword"] as String
+            keyAlias = keystoreProperties["keyAlias"] as String?
+            keyPassword = keystoreProperties["keyPassword"] as String?
+            val storeFilePath = keystoreProperties["storeFile"] as String?
+            if (storeFilePath != null) {
+                val appFile = file(storeFilePath)
+                storeFile = if (appFile.exists()) {
+                    appFile
+                } else {
+                    rootProject.file(storeFilePath)
+                }
+            }
+            storePassword = keystoreProperties["storePassword"] as String?
         }
     }
 
@@ -128,4 +136,8 @@ tasks.register("copyApksToFlutterApk") {
 
 tasks.matching { it.name.startsWith("assemble") }.configureEach {
     finalizedBy("copyApksToFlutterApk")
+}
+
+flutter {
+    source = "../.."
 }

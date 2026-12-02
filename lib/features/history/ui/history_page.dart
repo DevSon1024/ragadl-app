@@ -554,18 +554,25 @@ class _HistoryPageState extends State<HistoryPage> {
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 16),
-                ...SortOption.values.map(
-                  (option) => RadioListTile<SortOption>(
-                    title: Text(option.name.capitalize()),
-                    value: option,
-                    groupValue: _currentSort,
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _currentSort = value);
-                        _loadDownloadedItems();
-                        Navigator.pop(context);
-                      }
-                    },
+                RadioGroup<SortOption>(
+                  groupValue: _currentSort,
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _currentSort = value);
+                      _loadDownloadedItems();
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: SortOption.values
+                        .map(
+                          (option) => RadioListTile<SortOption>(
+                            title: Text(option.name.capitalize()),
+                            value: option,
+                          ),
+                        )
+                        .toList(),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1114,7 +1121,7 @@ class _ModernPageRoute extends PageRouteBuilder {
         barrierDismissible: false,
         transitionDuration: const Duration(milliseconds: 260),
         reverseTransitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (_, __, ___) => page,
+        pageBuilder: (_, _, _) => page,
         transitionsBuilder: (context, anim, secondary, child) {
           final curved = CurvedAnimation(
             parent: anim,

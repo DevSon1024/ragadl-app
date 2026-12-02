@@ -5,19 +5,19 @@ versionCode: 360 # update this version to 2264 when update version to 2.6.4
 version: 3.6.0+1
 
 environment:
-  sdk: ^3.7.2
+  sdk: ^3.11.0
 
 dependencies:
   flutter:
     sdk: flutter
-  dio: ^5.3.2
+  dio: ^5.11.1
   flutter_inappwebview: ^6.1.5
   path_provider: ^2.1.1
-  permission_handler: ^12.0.0+1
+  permission_handler: ^11.3.1
   html: ^0.15.0
-  cached_network_image: ^3.3.0
+  cached_network_image: ^3.4.1
   photo_view: ^0.15.0
-  url_launcher: ^6.1.7
+  url_launcher: ^6.3.3
   device_info_plus: ^11.4.0
   shimmer: ^3.0.0
   intl: ^0.20.2
@@ -26,7 +26,7 @@ dependencies:
   share_plus: ^7.2.2
   window_manager: ^0.3.9
   flutter_isolate: ^2.0.4
-  flutter_riverpod: ^2.5.0
+  flutter_riverpod: ^2.6.1
   awesome_notifications: ^0.10.1
   archive: ^3.6.1
   async: ^2.11.0
@@ -40,9 +40,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_launcher_icons: ^0.14.1
+  flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.1
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true

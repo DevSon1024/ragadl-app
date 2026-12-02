@@ -41,6 +41,12 @@ android/app/google-services.json
 # Obfuscation related
 app.*.map.json
 
+# Keystore and secrets
+*.jks
+*.keystore
+**/key.properties
+key.properties
+
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile
