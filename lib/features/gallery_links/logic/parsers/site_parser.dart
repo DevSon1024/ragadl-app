@@ -5,12 +5,14 @@ import 'ragalahari.dart';
 import 'behindwoods.dart';
 import 'imgbb.dart';
 import 'telugu_one.dart';
+import 'universal_parser.dart';
 
 export 'idlebrain.dart';
 export 'ragalahari.dart';
 export 'behindwoods.dart';
 export 'imgbb.dart';
 export 'telugu_one.dart';
+export 'universal_parser.dart';
 
 abstract class SiteParser {
   List<String> extractGalleryLinks(dom.Document document, String profileUrl);
@@ -61,6 +63,10 @@ class ParserFactory {
     if (lowerUrl.contains('teluguone.com')) {
       return TeluguOneParser();
     }
-    return RagalahariParser();
+    if (lowerUrl.contains('ragalahari.com') ||
+        lowerUrl.contains('ragalhari.com')) {
+      return RagalahariParser();
+    }
+    return UniversalParser();
   }
 }

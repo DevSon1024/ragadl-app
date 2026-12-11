@@ -42,7 +42,7 @@ class ActionButtons extends StatelessWidget {
                           if (!controller.downloaderService.isValidUrl(url)) {
                             SnackbarHelper.showModernSnackBar(
                               context: context,
-                              message: 'Invalid URL: Must be a Ragalahari, Idlebrain, or Behindwoods gallery URL',
+                              message: 'Invalid URL: Must be a valid http or https URL',
                               icon: Icons.error_rounded,
                               isError: true,
                             );
@@ -79,7 +79,8 @@ class ActionButtons extends StatelessWidget {
                 onPressed:
                     (controller.isLoading ||
                             controller.isDownloading ||
-                            controller.imageUrls.isEmpty ||
+                            (controller.filteredImages.isEmpty &&
+                                controller.selectedUrls.isEmpty) ||
                             controller.mainFolderName.isEmpty)
                         ? null
                         : () {
@@ -97,7 +98,12 @@ class ActionButtons extends StatelessWidget {
                           );
                         },
                 icon: const Icon(Icons.download_rounded),
-                label: const Text('Download All'),
+                label: Text(
+                  controller.selectedUrls.isNotEmpty
+                      ? 'Download Selected (${controller.selectedUrls.length})'
+                      : 'Download All (${controller.filteredImages.length})',
+                  overflow: TextOverflow.ellipsis,
+                ),
                 style: FilledButton.styleFrom(
                   backgroundColor: color.secondary,
                   foregroundColor: color.onSecondary,

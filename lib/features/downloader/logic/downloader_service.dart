@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:html/parser.dart' show parse;
-import 'package:html/dom.dart' as dom;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ragadl/core/permissions.dart';
 import 'package:ragadl/core/services/notification_controller.dart';
@@ -55,14 +54,76 @@ class DownloaderService {
     return parser.constructPageUrl(baseUrl, galleryId, index);
   }
 
+  static const List<String> directImageExtensions = [
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.webp',
+    '.gif',
+    '.avif',
+    '.bmp',
+  ];
+
   bool isValidUrl(String url) {
     try {
       final uri = Uri.tryParse(url.trim());
       if (uri == null || !uri.hasScheme) return false;
-      return ParserFactory.isSupported(url);
+      final scheme = uri.scheme.toLowerCase();
+      return (scheme == 'http' || scheme == 'https') && uri.host.isNotEmpty;
     } catch (_) {
       return false;
     }
+  }
+
+  /// Checks whether the URL path ends with a common image extension
+  /// (case-insensitive, ignoring query strings).
+  bool isDirectImageUrl(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null) return false;
+    final pathLower = uri.path.toLowerCase();
+    return directImageExtensions.any(pathLower.endsWith);
+  }
+
+  /// Fallback check via HTTP HEAD to see if the URL serves an image Content-Type.
+  Future<bool> checkDirectImageContentType(String url) async {
+    try {
+      final response = await DioClient().dio.head<void>(
+        url.trim(),
+        options: Options(
+          followRedirects: true,
+          sendTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+          headers: {
+            'User-Agent': userAgents[Random().nextInt(userAgents.length)],
+          },
+        ),
+      );
+      final contentType =
+          response.headers.value('content-type')?.toLowerCase() ?? '';
+      return contentType.startsWith('image/') &&
+          !contentType.contains('svg');
+    } on DioException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Derives a clean album/folder title for a direct image URL.
+  String deriveDirectImageTitle(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null) return 'Direct Image';
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (segments.isNotEmpty) {
+      final fileName = Uri.decodeComponent(segments.last);
+      final dotIndex = fileName.lastIndexOf('.');
+      final baseName =
+          dotIndex > 0 ? fileName.substring(0, dotIndex) : fileName;
+      final cleaned = baseName.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_').trim();
+      if (cleaned.isNotEmpty) return cleaned;
+    }
+    final host = uri.host.replaceFirst(RegExp(r'^www\.', caseSensitive: false), '');
+    return host.isNotEmpty ? host : 'Direct Image';
   }
 
   /// Check and request storage permissions
@@ -408,7 +469,12 @@ Future<void> _processPage(
 
     if (response.statusCode == 200 && response.data != null) {
       final document = parse(response.data!);
-      final pageImages = _extractImageUrls(document, pageUrl);
+      final parser = ParserFactory.getParser(pageUrl);
+      if (index == 0 && parser is UniversalParser) {
+        final pageTitle = parser.extractTitle(document, pageUrl);
+        replyPort.send({'type': 'title', 'title': pageTitle});
+      }
+      final pageImages = parser.extractImageUrls(document, pageUrl);
       replyPort.send({'type': 'images', 'images': pageImages});
     } else {
       replyPort.send({
@@ -443,10 +509,4 @@ String _extractGalleryIdIsolate(String url) {
 String _constructPageUrlIsolate(String baseUrl, String galleryId, int index) {
   final parser = ParserFactory.getParser(baseUrl);
   return parser.constructPageUrl(baseUrl, galleryId, index);
-}
-
-/// Extract image URLs from HTML document
-List<ImageData> _extractImageUrls(dom.Document document, String baseUrl) {
-  final parser = ParserFactory.getParser(baseUrl);
-  return parser.extractImageUrls(document, baseUrl);
 }

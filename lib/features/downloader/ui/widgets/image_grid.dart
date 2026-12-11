@@ -23,6 +23,8 @@ class DownloaderImageGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final visibleImages = controller.filteredImages;
+
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       sliver: SliverGrid(
@@ -33,8 +35,10 @@ class DownloaderImageGrid extends ConsumerWidget {
           childAspectRatio: 0.8,
         ),
         delegate: SliverChildBuilderDelegate((context, index) {
-          final imageData = controller.imageUrls[index];
-          final isSelected = controller.selectedImages.contains(index);
+          final imageData = visibleImages[index];
+          final isSelected = controller.selectedUrls.contains(
+            imageData.originalUrl,
+          );
 
           return ImageGridItem(
             imageData: imageData,
@@ -42,14 +46,14 @@ class DownloaderImageGrid extends ConsumerWidget {
             isSelected: isSelected,
             onTap: () {
               if (controller.isImgBB || controller.isSelectionMode) {
-                controller.toggleSelection(index);
+                controller.toggleSelection(imageData.originalUrl);
               } else {
                 FocusManager.instance.primaryFocus?.unfocus();
                 Navigator.push(
                   context,
                   NavigationHelper.createModernPageRoute(
                     FullImagePage(
-                      imageUrls: controller.imageUrls,
+                      imageUrls: visibleImages,
                       initialIndex: index,
                       downloaderService: controller.downloaderService,
                     ),
@@ -57,10 +61,11 @@ class DownloaderImageGrid extends ConsumerWidget {
                 );
               }
             },
-            onLongPress: () => controller.toggleSelection(index),
+            onLongPress: () => controller.toggleSelection(imageData.originalUrl),
+            onToggleSelect: () => controller.toggleSelection(imageData.originalUrl),
             theme: Theme.of(context),
           );
-        }, childCount: controller.imageUrls.length),
+        }, childCount: visibleImages.length),
       ),
     );
   }
@@ -72,6 +77,7 @@ class ImageGridItem extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final VoidCallback onToggleSelect;
   final ThemeData theme;
 
   const ImageGridItem({
@@ -81,6 +87,7 @@ class ImageGridItem extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     required this.onLongPress,
+    required this.onToggleSelect,
     required this.theme,
   });
 
@@ -108,7 +115,7 @@ class ImageGridItem extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 border:
                     isSelected
-                        ? Border.all(color: color.primary, width: 2)
+                        ? Border.all(color: color.primary, width: 2.5)
                         : null,
               ),
               child: Stack(
@@ -145,19 +152,33 @@ class ImageGridItem extends StatelessWidget {
                   if (isSelected)
                     Container(
                       decoration: BoxDecoration(
-                        color: color.primary.withValues(alpha: 0.3),
+                        color: color.primary.withValues(alpha: 0.25),
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                  if (isSelected)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: GestureDetector(
+                      onTap: onToggleSelect,
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 28,
+                        height: 28,
                         decoration: BoxDecoration(
-                          color: color.primary,
+                          color:
+                              isSelected
+                                  ? color.primary
+                                  : Colors.black.withValues(alpha: 0.45),
                           shape: BoxShape.circle,
+                          border: Border.all(
+                            color:
+                                isSelected
+                                    ? color.onPrimary
+                                    : Colors.white.withValues(alpha: 0.85),
+                            width: 1.5,
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.2),
@@ -166,13 +187,17 @@ class ImageGridItem extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: Icon(
-                          Icons.check_rounded,
-                          color: color.onPrimary,
-                          size: 16,
-                        ),
+                        child:
+                            isSelected
+                                ? Icon(
+                                  Icons.check_rounded,
+                                  color: color.onPrimary,
+                                  size: 16,
+                                )
+                                : null,
                       ),
                     ),
+                  ),
                   Positioned(
                     bottom: 0,
                     left: 0,

@@ -283,8 +283,13 @@ class _RagadlState extends ConsumerState<RagaDL>
     if (controller.imageUrls.isEmpty || controller.isLoading) return null;
 
     final color = Theme.of(context).colorScheme;
-    final isAllSelected = controller.selectedImages.length == controller.imageUrls.length;
-    final isAnySelected = controller.selectedImages.isNotEmpty;
+    final visibleImages = controller.filteredImages;
+    final isAllSelected =
+        visibleImages.isNotEmpty &&
+        visibleImages.every(
+          (img) => controller.selectedUrls.contains(img.originalUrl),
+        );
+    final isAnySelected = controller.selectedUrls.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -309,7 +314,7 @@ class _RagadlState extends ConsumerState<RagaDL>
           children: [
             Checkbox(
               value: isAllSelected,
-              tristate: controller.selectedImages.isNotEmpty && !isAllSelected,
+              tristate: isAnySelected && !isAllSelected,
               onChanged: (bool? value) {
                 HapticFeedback.lightImpact();
                 controller.toggleSelectAll();
@@ -325,7 +330,7 @@ class _RagadlState extends ConsumerState<RagaDL>
             const SizedBox(width: 8),
             if (isAnySelected)
               Text(
-                '(${controller.selectedImages.length})',
+                '(${controller.selectedUrls.length})',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: color.primary,

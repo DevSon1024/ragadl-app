@@ -7,6 +7,17 @@ import 'package:ragadl/core/permissions.dart';
 import '../../logic/downloader_service.dart';
 import '../../../gallery_links/logic/parsers/site_parser.dart';
 
+enum ImageFormatFilter {
+  all('All'),
+  jpg('JPG'),
+  png('PNG'),
+  webp('WEBP'),
+  gif('GIF');
+
+  final String label;
+  const ImageFormatFilter(this.label);
+}
+
 final downloaderControllerProvider =
     ChangeNotifierProvider.autoDispose<DownloaderController>((ref) {
       final service = DownloaderService();
@@ -42,7 +53,8 @@ class DownloaderController extends ChangeNotifier {
 
   // State
   List<ImageData> imageUrls = [];
-  Set<int> selectedImages = {};
+  Set<String> selectedUrls = {};
+  ImageFormatFilter formatFilter = ImageFormatFilter.all;
   bool isLoading = false;
   bool isDownloading = false;
   bool isSelectionMode = false;
@@ -82,9 +94,39 @@ class DownloaderController extends ChangeNotifier {
     HapticFeedback.lightImpact();
   }
 
+  List<ImageData> get filteredImages {
+    if (formatFilter == ImageFormatFilter.all) {
+      return imageUrls;
+    }
+    return imageUrls.where((img) {
+      final uri = Uri.tryParse(img.originalUrl);
+      final path = (uri?.path ?? img.originalUrl).toLowerCase();
+      switch (formatFilter) {
+        case ImageFormatFilter.all:
+          return true;
+        case ImageFormatFilter.jpg:
+          return path.endsWith('.jpg') || path.endsWith('.jpeg');
+        case ImageFormatFilter.png:
+          return path.endsWith('.png');
+        case ImageFormatFilter.webp:
+          return path.endsWith('.webp');
+        case ImageFormatFilter.gif:
+          return path.endsWith('.gif');
+      }
+    }).toList();
+  }
+
+  void setFormatFilter(ImageFormatFilter filter) {
+    if (formatFilter == filter) return;
+    formatFilter = filter;
+    notifyListeners();
+  }
+
   void _handleUrlChange() {
     final url = urlController.text.trim();
-    if (url.isNotEmpty && ParserFactory.isSupported(url)) {
+    if (url.isEmpty) return;
+
+    if (ParserFactory.isSupported(url)) {
       final parser = ParserFactory.getParser(url);
       final folderName = parser.suggestFolderName(url);
       if (folderName != null &&
@@ -94,6 +136,13 @@ class DownloaderController extends ChangeNotifier {
         mainFolderName = folderName;
         notifyListeners();
       }
+    } else if (downloaderService.isValidUrl(url) &&
+        folderController.text.trim().isEmpty) {
+      final folderName =
+          UniversalParser().suggestFolderName(url) ?? 'WebDownloads';
+      folderController.text = folderName;
+      mainFolderName = folderName;
+      notifyListeners();
     }
   }
 
@@ -144,7 +193,8 @@ class DownloaderController extends ChangeNotifier {
     startPageController.clear();
     endPageController.clear();
     imageUrls.clear();
-    selectedImages.clear();
+    selectedUrls.clear();
+    formatFilter = ImageFormatFilter.all;
     isSelectionMode = false;
     mainFolderName = '';
     subFolderName = '';
@@ -167,10 +217,32 @@ class DownloaderController extends ChangeNotifier {
     onClearCompleted();
   }
 
-  void clearSelection() {
-    selectedImages.clear();
+  void clearSelection() => deselectAll();
+
+  void deselectAll() {
+    selectedUrls.clear();
     isSelectionMode = false;
     notifyListeners();
+  }
+
+  void selectAll() {
+    selectedUrls.addAll(filteredImages.map((img) => img.originalUrl));
+    isSelectionMode = selectedUrls.isNotEmpty;
+    notifyListeners();
+    HapticFeedback.selectionClick();
+  }
+
+  void invertSelection() {
+    for (final img in filteredImages) {
+      if (selectedUrls.contains(img.originalUrl)) {
+        selectedUrls.remove(img.originalUrl);
+      } else {
+        selectedUrls.add(img.originalUrl);
+      }
+    }
+    isSelectionMode = selectedUrls.isNotEmpty;
+    notifyListeners();
+    HapticFeedback.selectionClick();
   }
 
   void toggleBehindwoodsInfo() {
@@ -208,7 +280,76 @@ class DownloaderController extends ChangeNotifier {
     showSnackBar,
     bool isLoadMore = false,
   }) async {
-    final lowerUrl = baseUrl.toLowerCase();
+    final trimmedUrl = baseUrl.trim();
+    final lowerUrl = trimmedUrl.toLowerCase();
+
+    // 1. Direct Image URL Support (before any HTML scraping)
+    if (!isLoadMore) {
+      bool isDirectImage = downloaderService.isDirectImageUrl(trimmedUrl);
+      if (!isDirectImage && !ParserFactory.isSupported(trimmedUrl)) {
+        isLoading = true;
+        imageUrls.clear();
+        selectedUrls.clear();
+        formatFilter = ImageFormatFilter.all;
+        isSelectionMode = false;
+        error = null;
+        notifyListeners();
+        isDirectImage = await downloaderService.checkDirectImageContentType(
+          trimmedUrl,
+        );
+      }
+
+      if (isDirectImage) {
+        isLoading = true;
+        imageUrls.clear();
+        selectedUrls.clear();
+        formatFilter = ImageFormatFilter.all;
+        isSelectionMode = false;
+        downloadsSuccessful = 0;
+        downloadsFailed = 0;
+        currentPage = 1;
+        totalPages = 1;
+        error = null;
+        notifyListeners();
+
+        if (!context.mounted) return;
+        await checkPermissions(context);
+        if (!context.mounted) return;
+
+        final derivedTitle = downloaderService.deriveDirectImageTitle(
+          trimmedUrl,
+        );
+        albumTitle = galleryTitle ?? derivedTitle;
+        if (mainFolderName.isEmpty && folderController.text.trim().isNotEmpty) {
+          mainFolderName = folderController.text.trim();
+        } else if (mainFolderName.isEmpty) {
+          mainFolderName = derivedTitle;
+          folderController.text = mainFolderName;
+        }
+        subFolderName = '';
+
+        await downloaderService.setBaseDownloadPath(
+          '/storage/emulated/0/Download/RagaDL Downloads',
+        );
+        await downloaderService.saveToHistory(
+          url: trimmedUrl,
+          celebrityName: mainFolderName,
+          galleryTitle: albumTitle,
+        );
+
+        imageUrls = [
+          ImageData(thumbnailUrl: trimmedUrl, originalUrl: trimmedUrl),
+        ];
+        isLoading = false;
+        notifyListeners();
+        showSnackBar(
+          'Direct image ready to preview or download',
+          Icons.image_rounded,
+        );
+        return;
+      }
+    }
+
     final isImgBB = lowerUrl.contains('ibb.co') ||
         lowerUrl.contains('imgbb.com') ||
         lowerUrl.contains('imgbb.co');
@@ -221,7 +362,8 @@ class DownloaderController extends ChangeNotifier {
         hasMorePages = false;
         nextPageUrl = null;
         imageUrls.clear();
-        selectedImages.clear();
+        selectedUrls.clear();
+        formatFilter = ImageFormatFilter.all;
         isSelectionMode = false;
         downloadsSuccessful = 0;
         downloadsFailed = 0;
@@ -506,7 +648,8 @@ class DownloaderController extends ChangeNotifier {
 
     isLoading = true;
     imageUrls.clear();
-    selectedImages.clear();
+    selectedUrls.clear();
+    formatFilter = ImageFormatFilter.all;
     isSelectionMode = false;
     downloadsSuccessful = 0;
     downloadsFailed = 0;
@@ -594,7 +737,13 @@ class DownloaderController extends ChangeNotifier {
     downloaderService.processGallery(
       baseUrl: baseUrl,
       onMessage: (data) {
-        if (data['type'] == 'progress') {
+        if (data['type'] == 'title') {
+          final extractedTitle = data['title'];
+          if (extractedTitle is String && extractedTitle.trim().isNotEmpty) {
+            albumTitle = extractedTitle.trim();
+            notifyListeners();
+          }
+        } else if (data['type'] == 'progress') {
           currentPage = data['currentPage'];
           totalPages = data['totalPages'];
           notifyListeners();
@@ -634,19 +783,35 @@ class DownloaderController extends ChangeNotifier {
     required String? galleryTitle,
     required void Function(bool success, String message) onResult,
   }) async {
+    final targetImages =
+        selectedUrls.isNotEmpty
+            ? imageUrls
+                .where((img) => selectedUrls.contains(img.originalUrl))
+                .toList()
+            : filteredImages;
+
+    if (targetImages.isEmpty) {
+      onResult(false, 'No images available to download');
+      return;
+    }
+
     isDownloading = true;
     downloadsSuccessful = 0;
     downloadsFailed = 0;
     notifyListeners();
 
     final result = await downloaderService.downloadAllImages(
-      imageUrls: imageUrls,
+      imageUrls: targetImages,
       mainFolderName: mainFolderName,
       subFolderName: subFolderName,
       galleryTitle: galleryTitle ?? albumTitle,
     );
 
     isDownloading = false;
+    if (result['success'] == true && selectedUrls.isNotEmpty) {
+      selectedUrls.clear();
+      isSelectionMode = false;
+    }
     notifyListeners();
 
     if (result['success']) {
@@ -660,60 +825,35 @@ class DownloaderController extends ChangeNotifier {
     required String? galleryTitle,
     required void Function(bool success, String message) onResult,
   }) async {
-    if (selectedImages.isEmpty) {
+    if (selectedUrls.isEmpty) {
       onResult(false, 'No images selected');
       return;
     }
 
-    isDownloading = true;
-    downloadsSuccessful = 0;
-    downloadsFailed = 0;
-    notifyListeners();
-
-    final result = await downloaderService.downloadSelectedImages(
-      imageUrls: imageUrls,
-      selectedIndices: selectedImages,
-      mainFolderName: mainFolderName,
-      subFolderName: subFolderName,
-      galleryTitle: galleryTitle ?? albumTitle,
-    );
-
-    isDownloading = false;
-    if (result['success']) {
-      selectedImages.clear();
-      isSelectionMode = false;
-    }
-    notifyListeners();
-
-    if (result['success']) {
-      onResult(true, 'Added ${result['totalAdded']} images to download queue');
-    } else {
-      onResult(false, 'Error: ${result['error']}');
-    }
+    await downloadAllImages(galleryTitle: galleryTitle, onResult: onResult);
   }
 
-  void toggleSelection(int index) {
-    if (selectedImages.contains(index)) {
-      selectedImages.remove(index);
+  void toggleSelection(String url) {
+    if (selectedUrls.contains(url)) {
+      selectedUrls.remove(url);
     } else {
-      selectedImages.add(index);
+      selectedUrls.add(url);
     }
-    isSelectionMode = selectedImages.isNotEmpty;
+    isSelectionMode = selectedUrls.isNotEmpty;
     notifyListeners();
     HapticFeedback.selectionClick();
   }
 
   void toggleSelectAll() {
-    if (selectedImages.length == imageUrls.length) {
-      selectedImages.clear();
-      isSelectionMode = false;
+    final visible = filteredImages;
+    final allVisibleSelected =
+        visible.isNotEmpty &&
+        visible.every((img) => selectedUrls.contains(img.originalUrl));
+    if (allVisibleSelected) {
+      deselectAll();
     } else {
-      selectedImages.clear();
-      selectedImages.addAll(Iterable<int>.generate(imageUrls.length));
-      isSelectionMode = true;
+      selectAll();
     }
-    notifyListeners();
-    HapticFeedback.selectionClick();
   }
 
   // Force rebuilds (used dynamically from UI where required)
