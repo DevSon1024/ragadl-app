@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    
+    <linearGradient id="bgGrad" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8BD6FD" />
+      <stop offset="52%" stop-color="#80D0FA" />
+      <stop offset="100%" stop-color="#6FC2F7" />
+    </linearGradient>
+
+    
+    <linearGradient id="cardGrad" x1="459" y1="131" x2="459" y2="816" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="75%" stop-color="#FAFCFE" />
+      <stop offset="100%" stop-color="#F2F6FA" />
+    </linearGradient>
+
+    
+    <linearGradient id="trayGrad" x1="505" y1="606" x2="505" y2="896" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2290E4" />
+      <stop offset="55%" stop-color="#1A84DC" />
+      <stop offset="100%" stop-color="#1375CD" />
+    </linearGradient>
+
+    
+    <linearGradient id="arrowBlueGrad" x1="815" y1="305" x2="385" y2="715" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2C9AE9" />
+      <stop offset="45%" stop-color="#1C88DE" />
+      <stop offset="82%" stop-color="#137AD1" />
+      <stop offset="100%" stop-color="#0E78C6" />
+    </linearGradient>
+
+    
+    <radialGradient id="tealWash" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1290B4" stop-opacity="0.72" />
+      <stop offset="65%" stop-color="#1185C2" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#137AD1" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="ribbonGrad" x1="205" y1="355" x2="632" y2="295" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#84C441" />
+      <stop offset="28%" stop-color="#5DB348" />
+      <stop offset="50%" stop-color="#61AA45" />
+      <stop offset="68%" stop-color="#AF962E" />
+      <stop offset="84%" stop-color="#EA771C" />
+      <stop offset="100%" stop-color="#F46316" />
+    </linearGradient>
+
+    
+    <radialGradient id="limeHighlight" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9BD24E" stop-opacity="0.82" />
+      <stop offset="60%" stop-color="#84C441" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#84C441" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <radialGradient id="emeraldDepth" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1F9474" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#319E63" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#4AA94E" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="orangeStemGrad" x1="506" y1="44" x2="506" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFAB16" />
+      <stop offset="55%" stop-color="#FF9A0A" />
+      <stop offset="100%" stop-color="#FF8B04" />
+    </linearGradient>
+
+    
+    <radialGradient id="orangeWarmGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF950A" stop-opacity="0.32" />
+      <stop offset="65%" stop-color="#EA8B18" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#EA8B18" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <clipPath id="squircleClip">
+      <path d="M 250,0 L 774,0 C 924,0 1024,100 1024,250 L 1024,774 C 1024,924 924,1024 774,1024 L 250,1024 C 100,1024 0,924 0,774 L 0,250 C 0,100 100,0 250,0 Z" />
+    </clipPath>
+
+    <clipPath id="arrowClip">
+      <path d="M 378,172 A 128,128 0 0 1 634,172 L 634,334.1 A 14,14 0 0 0 657.9,344 L 708.95,292.95 A 92,92 0 0 1 839.05,423.05 L 563.98,698.11 A 82,82 0 0 1 448.02,698.11 L 172.95,423.05 A 92,92 0 0 1 303.05,292.95 L 354.1,344 A 14,14 0 0 0 378,334.1 Z" />
+    </clipPath>
+
+    <clipPath id="ribbonClip">
+      <path d="M 100,520 L 306,556 C 415,585 552,515 645,350 L 660,120 L 100,120 Z" />
+    </clipPath>
+
+    
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="18" result="blur" />
+      <feOffset in="blur" dx="0" dy="14" result="offset" />
+      <feFlood flood-color="#145D99" flood-opacity="0.18" result="color" />
+      <feComposite in="color" in2="offset" operator="in" result="shadow" />
+      <feMerge>
+        <feMergeNode in="shadow" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="tray3D" x="-15%" y="-15%" width="130%" height="145%">
+      
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="shadowBlur" />
+      <feOffset in="shadowBlur" dx="0" dy="16" result="shadowOffset" />
+      <feFlood flood-color="#094580" flood-opacity="0.34" result="shadowColor" />
+      <feComposite in="shadowColor" in2="shadowOffset" operator="in" result="dropShadow" />
+      
+      <feOffset in="SourceAlpha" dx="0" dy="7" result="topShift" />
+      <feGaussianBlur in="topShift" stdDeviation="2.5" result="topBlur" />
+      <feComposite in="SourceAlpha" in2="topBlur" operator="out" result="topMask" />
+      <feFlood flood-color="#8CD9FF" flood-opacity="0.58" result="topColor" />
+      <feComposite in="topColor" in2="topMask" operator="in" result="topHighlight" />
+      
+      <feOffset in="SourceAlpha" dx="0" dy="-13" result="botShift" />
+      <feGaussianBlur in="botShift" stdDeviation="3.2" result="botBlur" />
+      <feComposite in="SourceAlpha" in2="botBlur" operator="out" result="botMask" />
+      <feFlood flood-color="#04336B" flood-opacity="0.52" result="botColor" />
+      <feComposite in="botColor" in2="botMask" operator="in" result="botShade" />
+      <feMerge>
+        <feMergeNode in="dropShadow" />
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="botShade" />
+        <feMergeNode in="topHighlight" />
+      </feMerge>
+    </filter>
+
+    <filter id="arrow3D" x="-15%" y="-15%" width="130%" height="135%">
+      
+      <feGaussianBlur in="SourceAlpha" stdDeviation="15" result="shadowBlur" />
+      <feOffset in="shadowBlur" dx="0" dy="16" result="shadowOffset" />
+      <feFlood flood-color="#0B4A82" flood-opacity="0.28" result="shadowColor" />
+      <feComposite in="shadowColor" in2="shadowOffset" operator="in" result="dropShadow" />
+      
+      <feOffset in="SourceAlpha" dx="0" dy="6" result="topShift" />
+      <feGaussianBlur in="topShift" stdDeviation="2.5" result="topBlur" />
+      <feComposite in="SourceAlpha" in2="topBlur" operator="out" result="topMask" />
+      <feFlood flood-color="#FFFFFF" flood-opacity="0.4" result="topColor" />
+      <feComposite in="topColor" in2="topMask" operator="in" result="topHighlight" />
+      
+      <feOffset in="SourceAlpha" dx="0" dy="-10" result="botShift" />
+      <feGaussianBlur in="botShift" stdDeviation="3" result="botBlur" />
+      <feComposite in="SourceAlpha" in2="botBlur" operator="out" result="botMask" />
+      <feFlood flood-color="#062E5C" flood-opacity="0.34" result="botColor" />
+      <feComposite in="botColor" in2="botMask" operator="in" result="botShade" />
+      <feMerge>
+        <feMergeNode in="dropShadow" />
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="botShade" />
+        <feMergeNode in="topHighlight" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  
+  <g clip-path="url(#squircleClip)">
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#bgGrad)" />
+
+    
+    <g filter="url(#cardShadow)">
+      <rect x="124" y="131" width="670" height="685" rx="54" ry="54" fill="url(#cardGrad)" />
+      <path d="M 200,742 L 200,645 L 249,593 Q 256,586 263,593 L 335,670 Q 340,675 345,670 L 358,656 Q 364,650 370,657 L 436,734 Q 441,742 431,742 Z" fill="#E5E8EC" />
+    </g>
+
+    
+    <g filter="url(#tray3D)">
+      <path d="M 214,766 A 38,38 0 0 0 252,804 L 758,804 A 38,38 0 0 0 796,766 L 796,652 A 46,46 0 0 1 888,652 L 888,766 A 130,130 0 0 1 758,896 L 252,896 A 130,130 0 0 1 122,766 L 122,652 A 46,46 0 0 1 214,652 Z" fill="url(#trayGrad)" />
+    </g>
+
+    
+    <g filter="url(#arrow3D)">
+      <g clip-path="url(#arrowClip)">
+        
+        <rect x="120" y="30" width="770" height="720" fill="url(#arrowBlueGrad)" />
+        <ellipse cx="365" cy="560" rx="145" ry="95" fill="url(#tealWash)" />
+
+        
+        <path d="M 100,520 L 306,556 C 415,585 552,515 645,350 L 660,120 L 100,120 Z" fill="url(#ribbonGrad)" />
+        <ellipse cx="228" cy="312" rx="135" ry="110" fill="url(#limeHighlight)" clip-path="url(#ribbonClip)" />
+        <ellipse cx="372" cy="542" rx="145" ry="88" fill="url(#emeraldDepth)" clip-path="url(#ribbonClip)" />
+
+        
+        <path d="M 360,350 C 428,455 565,375 636,165 L 655,25 L 345,25 Z" fill="url(#orangeStemGrad)" />
+        <ellipse cx="432" cy="392" rx="95" ry="48" fill="url(#orangeWarmGlow)" />
+      </g>
+    </g>
+  </g>
+</svg>

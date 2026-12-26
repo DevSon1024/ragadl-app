@@ -47,17 +47,18 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/logo.png
+    - assets/ragadl-logo.png
+    - assets/ragadl-logo.svg
 
 flutter_native_splash:
   color: "#ffffff"
-  image: assets/logo.png
+  image: assets/ragadl-logo.png
   android: true
-  ios: true
+  ios: false
 
 flutter_launcher_icons:
   android: "launcher_icon"
-  ios: true
-  image_path: "assets/logo.png"
+  ios: false
+  image_path: "assets/ragadl-logo.png"
   min_sdk_android: 21
   remove_alpha_ios: true
