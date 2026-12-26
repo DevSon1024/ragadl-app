@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/downloader_controller.dart';
+import '../utils/download_fly_animation.dart';
 import '../utils/snackbar_helper.dart';
 
 class ActionButtons extends StatelessWidget {
@@ -63,10 +64,10 @@ class ActionButtons extends StatelessWidget {
                             },
                           );
                         },
-                icon: const Icon(Icons.search_rounded),
+                icon: const Icon(Icons.search_rounded, size: 18),
                 label: const Text('Fetch Images'),
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -85,9 +86,19 @@ class ActionButtons extends StatelessWidget {
                         ? null
                         : () {
                           HapticFeedback.mediumImpact();
+                          final countToDownload =
+                              controller.selectedUrls.isNotEmpty
+                                  ? controller.selectedUrls.length
+                                  : controller.filteredImages.length;
                           controller.downloadAllImages(
                             galleryTitle: galleryTitle,
                             onResult: (success, message) {
+                              if (success && context.mounted) {
+                                DownloadFlyAnimation.play(
+                                  context,
+                                  count: countToDownload,
+                                );
+                              }
                               SnackbarHelper.showModernSnackBar(
                                 context: context,
                                 message: message,
@@ -97,7 +108,7 @@ class ActionButtons extends StatelessWidget {
                             },
                           );
                         },
-                icon: const Icon(Icons.download_rounded),
+                icon: const Icon(Icons.download_rounded, size: 18),
                 label: Text(
                   controller.selectedUrls.isNotEmpty
                       ? 'Download Selected (${controller.selectedUrls.length})'
@@ -107,7 +118,7 @@ class ActionButtons extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: color.secondary,
                   foregroundColor: color.onSecondary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -116,7 +127,7 @@ class ActionButtons extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -129,10 +140,10 @@ class ActionButtons extends StatelessWidget {
                 );
               },
             ),
-            icon: const Icon(Icons.delete_sweep_rounded),
+            icon: const Icon(Icons.delete_sweep_rounded, size: 18),
             label: const Text('Clear All'),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: 10),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

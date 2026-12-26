@@ -1,8 +1,8 @@
 name: ragadl
 description: "A fast paste-link gallery and image downloader utility for Flutter"
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
-versionCode: 360 # update this version to 2264 when update version to 2.6.4
-version: 3.6.0+1
+versionCode: 370 # update this version to 2264 when update version to 2.6.4
+version: 3.7.0+1
 
 environment:
   sdk: ^3.11.0

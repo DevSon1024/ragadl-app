@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'link_history_page.dart';
 import '../controllers/downloader_controller.dart';
+import '../utils/download_fly_animation.dart';
 import '../utils/navigation_helper.dart';
 import '../utils/snackbar_helper.dart';
 import '../widgets/controls_section.dart';
@@ -180,7 +181,7 @@ class _RagadlState extends ConsumerState<RagaDL>
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomBar(context, controller),
+      floatingActionButton: _buildDownloadSelectedFab(context, controller),
       body: FadeTransition(
         opacity: _fadeAnimation,
         child: ScaleTransition(
@@ -279,120 +280,60 @@ class _RagadlState extends ConsumerState<RagaDL>
     );
   }
 
-  Widget? _buildBottomBar(BuildContext context, DownloaderController controller) {
-    if (controller.imageUrls.isEmpty || controller.isLoading) return null;
+  Widget? _buildDownloadSelectedFab(
+    BuildContext context,
+    DownloaderController controller,
+  ) {
+    if (controller.selectedUrls.isEmpty || controller.isLoading) return null;
 
     final color = Theme.of(context).colorScheme;
-    final visibleImages = controller.filteredImages;
-    final isAllSelected =
-        visibleImages.isNotEmpty &&
-        visibleImages.every(
-          (img) => controller.selectedUrls.contains(img.originalUrl),
-        );
-    final isAnySelected = controller.selectedUrls.isNotEmpty;
+    final selectedCount = controller.selectedUrls.length;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: color.surface,
-        border: Border(
-          top: BorderSide(
-            color: color.outline.withValues(alpha: 0.15),
-            width: 1,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: color.shadow.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Row(
-          children: [
-            Checkbox(
-              value: isAllSelected,
-              tristate: isAnySelected && !isAllSelected,
-              onChanged: (bool? value) {
-                HapticFeedback.lightImpact();
-                controller.toggleSelectAll();
-              },
-            ),
-            Text(
-              'Select All',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: color.onSurface,
-              ),
-            ),
-            const SizedBox(width: 8),
-            if (isAnySelected)
-              Text(
-                '(${controller.selectedUrls.length})',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: color.primary,
-                ),
-              ),
-            const Spacer(),
-            ElevatedButton.icon(
-              onPressed: !isAnySelected || controller.isDownloading
-                  ? null
-                  : () {
-                      HapticFeedback.mediumImpact();
-                      controller.downloadSelectedImages(
-                        galleryTitle: widget.galleryTitle,
-                        onResult: (success, message) {
-                          SnackbarHelper.showModernSnackBar(
-                            context: context,
-                            message: message,
-                            icon: success
-                                ? Icons.download_for_offline_rounded
-                                : Icons.error_rounded,
-                            isError: !success,
-                          );
-                        },
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 88),
+      child: FloatingActionButton.extended(
+        onPressed: controller.isDownloading
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                controller.downloadSelectedImages(
+                  galleryTitle: widget.galleryTitle,
+                  onResult: (success, message) {
+                    if (success && context.mounted) {
+                      DownloadFlyAnimation.play(
+                        context,
+                        count: selectedCount,
                       );
-                    },
-              icon: controller.isDownloading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(Icons.download_for_offline_rounded),
-              label: Text(
-                controller.isDownloading ? 'Downloading...' : 'Download Selected',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: color.primary,
-                foregroundColor: color.onPrimary,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                    }
+                    SnackbarHelper.showModernSnackBar(
+                      context: context,
+                      message: message,
+                      icon: success
+                          ? Icons.download_for_offline_rounded
+                          : Icons.error_rounded,
+                      isError: !success,
+                    );
+                  },
+                );
+              },
+        backgroundColor: color.primary,
+        foregroundColor: color.onPrimary,
+        elevation: 4,
+        icon: controller.isDownloading
+            ? SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: color.onPrimary,
                 ),
-              ).copyWith(
-                backgroundColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.disabled)) {
-                    return color.surfaceContainerHighest.withValues(alpha: 0.5);
-                  }
-                  return color.primary;
-                }),
-                foregroundColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.disabled)) {
-                    return color.onSurfaceVariant.withValues(alpha: 0.5);
-                  }
-                  return color.onPrimary;
-                }),
-              ),
-            ),
-          ],
+              )
+            : const Icon(Icons.download_for_offline_rounded),
+        label: Text(
+          controller.isDownloading
+              ? 'Downloading...'
+              : 'Download Selected ($selectedCount)',
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
     );

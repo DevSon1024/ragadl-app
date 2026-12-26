@@ -32,8 +32,8 @@ android {
         applicationId = "com.devson.ragadl"
         minSdk = 25
         targetSdk = flutter.targetSdkVersion
-        versionCode = 360
-        versionName = "3.6.0"
+        versionCode = 370
+        versionName = "3.7.0"
         multiDexEnabled = true
     }
 

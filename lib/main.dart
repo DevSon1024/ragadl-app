@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/downloader/ui/pages/ragadl_page.dart';
 import 'features/history/ui/history_page.dart';
 import 'features/download_manager/download_manager_page.dart';
+import 'features/download_manager/logic/download_manager.dart';
+import 'features/download_manager/models/download_task.dart';
+import 'features/downloader/ui/utils/download_fly_animation.dart';
 import 'features/settings/ui/settings_page.dart';
 import 'package:window_manager/window_manager.dart';
 import 'dart:io';
@@ -293,6 +296,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with TickerProviderStat
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   AnimatedContainer(
+                    key: index == 1 ? DownloadFlyAnimation.downloadsTabKey : null,
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
                     padding: EdgeInsets.all(isSelected ? 8 : 6),
@@ -303,14 +307,51 @@ class _MainScreenState extends ConsumerState<MainScreen> with TickerProviderStat
                               : Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(
-                      isSelected ? item.activeIcon : item.icon,
-                      size: isSelected ? 26 : 24,
-                      color:
-                          isSelected
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
+                    child:
+                        index == 1
+                            ? ListenableBuilder(
+                              listenable: DownloadManager(),
+                              builder: (context, _) {
+                                final activeCount =
+                                    DownloadManager().activeDownloads.values
+                                        .where(
+                                          (t) =>
+                                              t.status ==
+                                                  DownloadStatus.downloading ||
+                                              t.status ==
+                                                  DownloadStatus.queued ||
+                                              t.status ==
+                                                  DownloadStatus.scraping,
+                                        )
+                                        .length;
+                                final icon = Icon(
+                                  isSelected ? item.activeIcon : item.icon,
+                                  size: isSelected ? 26 : 24,
+                                  color:
+                                      isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurface
+                                              .withValues(alpha: 0.6),
+                                );
+                                if (activeCount == 0) return icon;
+                                return Badge.count(
+                                  count: activeCount,
+                                  backgroundColor: theme.colorScheme.primary,
+                                  textColor: theme.colorScheme.onPrimary,
+                                  child: icon,
+                                );
+                              },
+                            )
+                            : Icon(
+                              isSelected ? item.activeIcon : item.icon,
+                              size: isSelected ? 26 : 24,
+                              color:
+                                  isSelected
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurface.withValues(
+                                        alpha: 0.6,
+                                      ),
+                            ),
                   ),
                   const SizedBox(height: 4),
                   AnimatedDefaultTextStyle(

@@ -413,14 +413,14 @@ class ControlsSection extends StatelessWidget {
                     : const SizedBox.shrink(),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
 
           // Action buttons
           ActionButtons(controller: controller, galleryTitle: galleryTitle),
 
-          // Compact selection & format filter bar when images are loaded
+          // Compact selection bar when images are loaded
           if (controller.imageUrls.isNotEmpty && !controller.isLoading) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _buildSelectionAndFilterBar(context),
           ],
         ],
@@ -435,77 +435,51 @@ class ControlsSection extends StatelessWidget {
     final selectedCount = controller.selectedUrls.length;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: color.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.outlineVariant.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.outlineVariant.withValues(alpha: 0.35)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Text(
-                selectedCount > 0
-                    ? '$selectedCount selected'
-                    : '$visibleCount ${visibleCount == 1 ? 'image' : 'images'}',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: selectedCount > 0 ? color.primary : color.onSurface,
-                ),
-              ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: visibleCount == 0 ? null : controller.selectAll,
-                icon: const Icon(Icons.select_all_rounded, size: 16),
-                label: const Text('Select All'),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: visibleCount == 0 ? null : controller.invertSelection,
-                icon: const Icon(Icons.flip_rounded, size: 16),
-                label: const Text('Invert'),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-              ),
-              if (selectedCount > 0)
-                TextButton(
-                  onPressed: controller.deselectAll,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                  child: const Text('Clear'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: ImageFormatFilter.values.map((filter) {
-                final isSelected = controller.formatFilter == filter;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(filter.label),
-                    selected: isSelected,
-                    onSelected: (_) {
-                      HapticFeedback.selectionClick();
-                      controller.setFormatFilter(filter);
-                    },
-                    visualDensity: VisualDensity.compact,
-                  ),
-                );
-              }).toList(),
+          Text(
+            selectedCount > 0
+                ? '$selectedCount selected'
+                : '$visibleCount ${visibleCount == 1 ? 'image' : 'images'}',
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: selectedCount > 0 ? color.primary : color.onSurface,
             ),
           ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: visibleCount == 0 ? null : controller.selectAll,
+            icon: const Icon(Icons.select_all_rounded, size: 16),
+            label: const Text('Select All'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: visibleCount == 0 ? null : controller.invertSelection,
+            icon: const Icon(Icons.flip_rounded, size: 16),
+            label: const Text('Invert'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+          ),
+          if (selectedCount > 0)
+            TextButton(
+              onPressed: controller.deselectAll,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: const Text('Clear'),
+            ),
         ],
       ),
     );

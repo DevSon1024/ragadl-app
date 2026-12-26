@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.png" width="140" height="140" style="border-radius: 28px;" />
+<img src="assets/ragadl-logo.png" width="140" height="140" style="border-radius: 28px;" />
 
 # RagaDL: Gallery Downloader
 
