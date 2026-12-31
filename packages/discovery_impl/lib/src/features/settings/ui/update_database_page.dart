@@ -1,17 +1,20 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/github_data_sync_service.dart';
 import '../../celebrity_list/data/celebrity_repository.dart';
+import '../../celebrity_list/logic/celebrity_controller.dart';
+import '../../celebrity_list/logic/search_controller.dart';
 
-class UpdateDatabasePage extends StatefulWidget {
+class UpdateDatabasePage extends ConsumerStatefulWidget {
   final bool startUpdateOnLoad;
   const UpdateDatabasePage({super.key, this.startUpdateOnLoad = false});
 
   @override
-  State<UpdateDatabasePage> createState() => _UpdateDatabasePageState();
+  ConsumerState<UpdateDatabasePage> createState() => _UpdateDatabasePageState();
 }
 
-class _UpdateDatabasePageState extends State<UpdateDatabasePage> {
+class _UpdateDatabasePageState extends ConsumerState<UpdateDatabasePage> {
   bool _isLoading = false;
   double _progress = 0.0;
   String _statusText = '';
@@ -155,6 +158,11 @@ class _UpdateDatabasePageState extends State<UpdateDatabasePage> {
       },
       force: true,
     );
+
+    if (updated && mounted) {
+      ref.invalidate(celebrityListProvider);
+      ref.invalidate(searchProvider);
+    }
 
     if (!isBackground) {
       setState(() {

@@ -60,12 +60,10 @@ android {
     productFlavors {
         create("downloader") {
             dimension = "edition"
-            resValue("string", "app_name", "RagaDL")
         }
         create("full") {
             dimension = "edition"
             applicationIdSuffix = ".full"
-            resValue("string", "app_name", "RagaDL Full")
         }
     }
 
@@ -93,6 +91,13 @@ android {
     applicationVariants.all {
         val variant = this
         val buildType = variant.buildType.name
+        val appName = when {
+            variant.flavorName == "full" && buildType == "debug" -> "RDL Full Beta"
+            variant.flavorName == "downloader" && buildType == "debug" -> "RDL Beta"
+            variant.flavorName == "full" -> "RagaDL Full"
+            else -> "RagaDL"
+        }
+        variant.resValue("string", "app_name", appName)
         variant.outputs.all {
             val outputImpl = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
             val abi = outputImpl.filters.find { it.filterType == com.android.build.VariantOutput.ABI }?.identifier ?: "universal"

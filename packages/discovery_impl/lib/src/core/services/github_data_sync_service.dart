@@ -114,9 +114,17 @@ class GithubDataSyncService {
         return false;
       }
 
+      final cacheBuster = force
+          ? '?t=${DateTime.now().millisecondsSinceEpoch}'
+          : (latestSha != null ? '?sha=$latestSha' : '');
+      final requestHeaders = {
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      };
+
       onLog?.call('Downloading latest CSV database from GitHub...');
       final csvResponse = await http
-          .get(Uri.parse(_csvRawUrl))
+          .get(Uri.parse('$_csvRawUrl$cacheBuster'), headers: requestHeaders)
           .timeout(const Duration(seconds: 30));
 
       if (csvResponse.statusCode != 200) {
@@ -127,7 +135,7 @@ class GithubDataSyncService {
 
       onLog?.call('Downloading latest JSON album database from GitHub...');
       final jsonResponse = await http
-          .get(Uri.parse(_jsonRawUrl))
+          .get(Uri.parse('$_jsonRawUrl$cacheBuster'), headers: requestHeaders)
           .timeout(const Duration(seconds: 30));
 
       if (jsonResponse.statusCode != 200) {
