@@ -19,6 +19,7 @@ dependencies:
   ragadl_shared: any
   discovery_api: any
   discovery_noop: any
+  discovery_impl: any
   dio: ^5.11.1
   flutter_inappwebview: ^6.1.5
   path_provider: ^2.1.1
@@ -58,6 +59,9 @@ flutter:
   assets:
     - assets/ragadl-logo.png
     - assets/ragadl-logo.svg
+    - path: assets/data/
+      flavors:
+        - full
 
 flutter_native_splash:
   color: "#ffffff"

@@ -1,11 +1,5 @@
-import 'package:discovery_noop/discovery_noop.dart';
+import 'main_downloader.dart' as downloader;
 
-import 'app_bootstrap.dart';
+export 'main_downloader.dart' show themeNotifierProvider;
 
-export 'app_bootstrap.dart' show themeNotifierProvider;
-
-void main() async {
-  await bootstrapRagaDlApp(
-    discoveryFeature: const NoOpDiscoveryFeatureEntry(),
-  );
-}
+Future<void> main() => downloader.main();

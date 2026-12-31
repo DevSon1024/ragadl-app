@@ -1,5 +1,7 @@
 import java.util.Properties
 import java.io.FileInputStream
+import java.util.zip.ZipFile
+import org.gradle.api.GradleException
 
 plugins {
     id("com.android.application")
@@ -54,11 +56,23 @@ android {
         }
     }
 
+    flavorDimensions += "edition"
+    productFlavors {
+        create("downloader") {
+            dimension = "edition"
+            resValue("string", "app_name", "RagaDL")
+        }
+        create("full") {
+            dimension = "edition"
+            applicationIdSuffix = ".full"
+            resValue("string", "app_name", "RagaDL Full")
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "RagaDL Beta")
         }
 
         release {
@@ -68,7 +82,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            resValue("string", "app_name", "RagaDL")
             signingConfig = signingConfigs.getByName("release")
         }
     }
@@ -83,7 +96,7 @@ android {
         variant.outputs.all {
             val outputImpl = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
             val abi = outputImpl.filters.find { it.filterType == com.android.build.VariantOutput.ABI }?.identifier ?: "universal"
-            outputImpl.outputFileName = "Ragadl-v${variant.versionName}-${abi}-${buildType}.apk"
+            outputImpl.outputFileName = "Ragadl-${variant.flavorName}-v${variant.versionName}-${abi}-${buildType}.apk"
         }
     }
 }
@@ -134,8 +147,39 @@ tasks.register("copyApksToFlutterApk") {
     }
 }
 
+tasks.register("verifyDownloaderAssetCompliance") {
+    doLast {
+        val downloaderApkDir = layout.buildDirectory.dir("outputs/apk/downloader").get().asFile
+        if (!downloaderApkDir.exists()) {
+            throw GradleException("Downloader APK output directory not found: $downloaderApkDir")
+        }
+        val apks = downloaderApkDir.walkTopDown().filter { it.isFile && it.extension == "apk" }.toList()
+        if (apks.isEmpty()) {
+            throw GradleException("No downloader APKs found in $downloaderApkDir")
+        }
+        for (apk in apks) {
+            ZipFile(apk).use { zip ->
+                val leakedEntries = zip.entries().asSequence()
+                    .map { it.name }
+                    .filter { it.startsWith("assets/flutter_assets/assets/data/") }
+                    .toList()
+                if (leakedEntries.isNotEmpty()) {
+                    throw GradleException(
+                        "Asset leak detected in downloader APK ${apk.name}: $leakedEntries"
+                    )
+                }
+            }
+            println("verifyDownloaderAssetCompliance: ${apk.name} passed (0 discovery data assets).")
+        }
+    }
+}
+
 tasks.matching { it.name.startsWith("assemble") }.configureEach {
     finalizedBy("copyApksToFlutterApk")
+}
+
+tasks.matching { it.name == "assembleDownloaderDebug" || it.name == "assembleDownloaderRelease" }.configureEach {
+    finalizedBy("verifyDownloaderAssetCompliance")
 }
 
 flutter {

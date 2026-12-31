@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:archive/archive_io.dart';
 import 'dart:convert';
 
+import '../../../core/discovery/discovery_feature_scope.dart';
+
 class StoragePage extends StatefulWidget {
   const StoragePage({super.key});
 
@@ -97,6 +99,10 @@ class _StoragePageState extends State<StoragePage> {
   }
 
   Future<void> _clearCache() async {
+    final discovery = DiscoveryFeatureScope.maybeOf(context);
+    if (discovery != null && discovery.isEnabled) {
+      await discovery.clearCaches();
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     await _loadSavedPath();
