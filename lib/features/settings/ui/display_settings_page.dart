@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ragadl/shared/widgets/theme_config.dart';
+import 'package:ragadl_shared/ragadl_shared.dart';
 import '../../../main.dart';
 import '../logic/settings_service.dart';
 

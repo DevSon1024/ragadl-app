@@ -1,7 +1,10 @@
 // Modified settings_page.dart
+import 'package:discovery_api/discovery_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:ragadl/main.dart';
+import '../../../core/discovery/discovery_feature_scope.dart';
+import '../../downloader/ui/pages/ragadl_page.dart';
+import '../../history/ui/history_page.dart';
 import 'display_settings_page.dart';
 import 'storage_settings.dart';
 import 'notification_settings_page.dart';
@@ -16,12 +19,29 @@ class SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final discoveryFeature = DiscoveryFeatureScope.maybeOf(context);
+    final hostBridge =
+        DiscoveryHostBridgeScope.maybeOf(context) ??
+        const _FallbackDiscoveryHostBridge();
+    final discoveryTiles =
+        (discoveryFeature != null &&
+                discoveryFeature.isEnabled &&
+                discoveryFeature.config.hasAnyEnabled)
+            ? discoveryFeature.buildSettingsTiles(context, hostBridge)
+            : const <Widget>[];
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
       ),
       body: ListView(
         children: [
+          if (discoveryTiles.isNotEmpty)
+            _buildSettingsSection(
+              context,
+              title: 'Discovery',
+              children: discoveryTiles,
+            ),
           _buildSettingsSection(
             context,
             title: 'General',
@@ -199,6 +219,40 @@ class SettingsPage extends ConsumerWidget {
               : null,
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
+    );
+  }
+}
+
+class _FallbackDiscoveryHostBridge implements DiscoveryHostBridge {
+  const _FallbackDiscoveryHostBridge();
+
+  @override
+  void openUrlInDownloader(
+    BuildContext context,
+    String url, {
+    String? title,
+    String? folder,
+  }) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RagaDLPage(
+          initialUrl: url,
+          initialFolder: folder,
+          galleryTitle: title,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void openSettings(BuildContext context) {}
+
+  @override
+  void openHistory(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HistoryPage()),
     );
   }
 }

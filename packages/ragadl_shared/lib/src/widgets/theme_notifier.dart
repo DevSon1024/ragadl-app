@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:ragadl/shared/widgets/theme_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'theme_config.dart';
 
 class ThemeNotifier extends ChangeNotifier {
   final String key = "theme";

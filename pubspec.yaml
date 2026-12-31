@@ -7,9 +7,17 @@ version: 3.7.0+1
 environment:
   sdk: ^3.11.0
 
+workspace:
+  - packages/ragadl_shared
+  - packages/discovery_api
+  - packages/discovery_noop
+
 dependencies:
   flutter:
     sdk: flutter
+  ragadl_shared: any
+  discovery_api: any
+  discovery_noop: any
   dio: ^5.11.1
   flutter_inappwebview: ^6.1.5
   path_provider: ^2.1.1

@@ -9,7 +9,7 @@ import '../utils/snackbar_helper.dart';
 import '../widgets/controls_section.dart';
 import '../widgets/direct_image_card.dart';
 import '../widgets/loading_section.dart';
-import '../../../../shared/widgets/error_view.dart';
+import 'package:ragadl_shared/ragadl_shared.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/image_grid.dart';
 

@@ -4,14 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:ragadl/shared/widgets/grid_utils.dart';
+import 'package:ragadl_shared/ragadl_shared.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:extended_image/extended_image.dart';
 import 'history_full_image_viewer.dart';
 import 'recycle_page.dart';
-import 'package:ragadl/shared/widgets/search_bar.dart';
 
 class HistoryItem {
   final File file;

@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as p;
-import 'package:ragadl/core/services/dio_client.dart';
+import 'package:ragadl_shared/ragadl_shared.dart';
 import 'package:ragadl/core/services/notification_controller.dart';
 import 'package:ragadl/core/services/image_viewer_service.dart';
 import 'package:ragadl/features/settings/logic/settings_service.dart';
