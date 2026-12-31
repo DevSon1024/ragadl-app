@@ -1,9 +1,96 @@
+import 'package:discovery_api/discovery_api.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:intl/intl.dart';
+import 'package:ragadl_shared/ragadl_shared.dart';
 import 'site_parser.dart';
 import '../../../downloader/logic/downloader_service.dart';
 
 class RagalahariParser implements SiteParser {
+  static const Set<String> _genericTitlePlaceholders = {
+    'image',
+    'photo',
+    'thumbnail',
+    'thumb',
+    'gallery',
+    'ragalahari',
+  };
+
+  List<DiscoveryGalleryPreview> extractProfileGalleryPreviews(
+    dom.Document document,
+    String profileUrl,
+  ) {
+    final galleriesPanel = document.getElementById('galleries_panel');
+    if (galleriesPanel == null) return const <DiscoveryGalleryPreview>[];
+
+    final baseUri = Uri.parse(profileUrl);
+    final seenCanonicalUrls = <String>{};
+    final previews = <DiscoveryGalleryPreview>[];
+
+    for (final dom.Element element in galleriesPanel.getElementsByClassName('galimg')) {
+      final rawHref = element.attributes['href']?.trim() ?? '';
+      if (rawHref.isEmpty) continue;
+
+      final resolvedUrl = baseUri.resolve(rawHref).toString();
+      final canonical = canonicalizeScrapeUrl(resolvedUrl);
+      if (!seenCanonicalUrls.add(canonical)) continue;
+
+      final container = element.parent;
+      final img = element.querySelector('img') ?? container?.querySelector('img');
+
+      String? thumbnailUrl;
+      if (img != null) {
+        final candidates = [
+          img.attributes['data-src'],
+          img.attributes['data-original'],
+          img.attributes['src'],
+        ];
+        for (final candidate in candidates) {
+          final rawSrc = candidate?.trim() ?? '';
+          if (rawSrc.isEmpty || rawSrc.toLowerCase().startsWith('data:')) {
+            continue;
+          }
+          thumbnailUrl = baseUri.resolve(rawSrc).toString();
+          break;
+        }
+      }
+
+      String? title = _cleanPreviewTitle(element.attributes['title']) ??
+          _cleanPreviewTitle(img?.attributes['alt']) ??
+          _cleanPreviewTitle(img?.attributes['title']) ??
+          _cleanPreviewTitle(element.querySelector('.galtitle, .title, span')?.text) ??
+          _cleanPreviewTitle(element.text) ??
+          _cleanPreviewTitle(
+            container?.querySelector('.galtitle, .title, figcaption')?.text,
+          );
+
+      final dateText = container
+          ?.querySelector('.gallerydate, time, .date')
+          ?.text
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+
+      previews.add(
+        DiscoveryGalleryPreview(
+          url: resolvedUrl,
+          title: title,
+          thumbnailUrl: thumbnailUrl,
+          date: (dateText != null && dateText.isNotEmpty) ? dateText : null,
+        ),
+      );
+    }
+
+    return previews;
+  }
+
+  String? _cleanPreviewTitle(String? raw) {
+    if (raw == null) return null;
+    final cleaned = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (cleaned.isEmpty) return null;
+    if (_genericTitlePlaceholders.contains(cleaned.toLowerCase())) {
+      return null;
+    }
+    return cleaned;
+  }
   @override
   List<String> extractGalleryLinks(dom.Document document, String profileUrl) {
     final galleriesPanel = document.getElementById('galleries_panel');
