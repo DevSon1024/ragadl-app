@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'src/core/services/github_data_sync_service.dart';
 import 'src/discovery_runtime.dart';
 import 'src/features/celebrity_list/ui/pages/celebrity_list_page.dart';
+import 'src/features/gallery_links/logic/gallery_cache_service.dart';
 import 'src/features/latest/ui/pages/actor_page.dart';
 import 'src/features/latest/ui/pages/actress_page.dart';
 import 'src/features/latest/ui/pages/celebrity_page.dart';
@@ -146,10 +147,14 @@ class RealDiscoveryFeatureEntry implements DiscoveryFeatureEntry {
   }
 
   @override
-  Future<void> clearCaches() async {}
+  Future<void> clearCaches() async {
+    await GalleryCacheService.instance.clearCaches();
+  }
 
   @override
-  Future<int> getCacheSizeBytes() async => 0;
+  Future<int> getCacheSizeBytes() async {
+    return GalleryCacheService.instance.getCacheSizeBytes();
+  }
 
   @override
   void dispose() {}
