@@ -22,7 +22,7 @@ class SettingsService extends ChangeNotifier {
   int _concurrentDownloads = 2;
   String _customUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
   int _maxRetries = 3;
-  int _gridColumns = 3;
+  int _gridColumns = 2;
   bool _amoledBlack = false;
   bool _autoClearCompleted = false;
 
@@ -40,7 +40,7 @@ class SettingsService extends ChangeNotifier {
       _concurrentDownloads = _prefs.getInt('settings_concurrent_downloads') ?? 2;
       _customUserAgent = _prefs.getString('settings_custom_user_agent') ?? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
       _maxRetries = _prefs.getInt('settings_max_retries') ?? 3;
-      _gridColumns = _prefs.getInt('settings_grid_columns') ?? 3;
+      _gridColumns = _prefs.getInt('settings_grid_columns') ?? 2;
       _amoledBlack = _prefs.getBool('settings_amoled_black') ?? false;
       _autoClearCompleted = _prefs.getBool('settings_auto_clear_completed') ?? false;
       _initialized = true;

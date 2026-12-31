@@ -18,6 +18,21 @@ const List<String> userAgents = [
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
 ];
 
+/// Metadata for a direct image URL
+class DirectImageMetadata {
+  final String url;
+  final String fileName;
+  final String formattedSize;
+  final String format;
+
+  const DirectImageMetadata({
+    required this.url,
+    required this.fileName,
+    required this.formattedSize,
+    required this.format,
+  });
+}
+
 /// Data model for image information
 class ImageData {
   final String thumbnailUrl;
@@ -124,6 +139,120 @@ class DownloaderService {
     }
     final host = uri.host.replaceFirst(RegExp(r'^www\.', caseSensitive: false), '');
     return host.isNotEmpty ? host : 'Direct Image';
+  }
+
+  /// Fetches lightweight metadata (filename, size, format) for a direct image URL via HEAD.
+  Future<DirectImageMetadata> fetchDirectImageMetadata(String url) async {
+    final trimmed = url.trim();
+    String fileName = _extractFileNameFromUrl(trimmed);
+    String formattedSize = 'Unknown';
+    String format = _extractFormatFromUrl(trimmed);
+
+    try {
+      final response = await DioClient().dio.head<void>(
+        trimmed,
+        options: Options(
+          followRedirects: true,
+          sendTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+          headers: {
+            'User-Agent': userAgents[Random().nextInt(userAgents.length)],
+          },
+        ),
+      );
+
+      final contentDisposition = response.headers.value('content-disposition');
+      final headerFileName = _extractFileNameFromContentDisposition(
+        contentDisposition,
+      );
+      if (headerFileName != null && headerFileName.isNotEmpty) {
+        fileName = headerFileName;
+      }
+
+      final contentLengthRaw = response.headers.value('content-length');
+      final bytes = int.tryParse(contentLengthRaw ?? '');
+      if (bytes != null && bytes > 0) {
+        formattedSize = _formatBytes(bytes);
+      }
+
+      final contentType = response.headers.value('content-type')?.toLowerCase();
+      final mimeFormat = _formatFromMimeType(contentType);
+      if (mimeFormat != null) {
+        format = mimeFormat;
+      }
+    } on DioException {
+      // Gracefully fall back to URL-derived metadata
+    } catch (_) {
+      // Gracefully fall back to URL-derived metadata
+    }
+
+    return DirectImageMetadata(
+      url: trimmed,
+      fileName: fileName,
+      formattedSize: formattedSize,
+      format: format,
+    );
+  }
+
+  static String _extractFileNameFromUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+      if (segments.isNotEmpty) {
+        final decoded = Uri.decodeComponent(segments.last).trim();
+        if (decoded.isNotEmpty) return decoded;
+      }
+    }
+    return 'image';
+  }
+
+  static String? _extractFileNameFromContentDisposition(String? header) {
+    if (header == null || header.isEmpty) return null;
+    final utf8Match = RegExp(
+      r"filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;\r\n]+)",
+    ).firstMatch(header);
+    if (utf8Match != null) {
+      final raw = utf8Match.group(1)?.trim();
+      if (raw != null && raw.isNotEmpty) {
+        return Uri.decodeComponent(raw);
+      }
+    }
+    final plainMatch = RegExp(
+      r'filename\s*=\s*"?([^";\r\n]+)"?',
+      caseSensitive: false,
+    ).firstMatch(header);
+    return plainMatch?.group(1)?.trim();
+  }
+
+  static String _extractFormatFromUrl(String url) {
+    final uri = Uri.tryParse(url);
+    final path = (uri?.path ?? url).toLowerCase();
+    for (final ext in directImageExtensions) {
+      if (path.endsWith(ext)) {
+        final clean = ext.substring(1).toUpperCase();
+        return clean == 'JPG' ? 'JPEG' : clean;
+      }
+    }
+    return 'IMAGE';
+  }
+
+  static String? _formatFromMimeType(String? mime) {
+    if (mime == null || !mime.startsWith('image/')) return null;
+    final subtype = mime.split('/').last.split(';').first.trim().toUpperCase();
+    if (subtype.isEmpty) return null;
+    if (subtype == 'JPG') return 'JPEG';
+    return subtype;
+  }
+
+  static String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    }
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   /// Check and request storage permissions

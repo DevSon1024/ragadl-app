@@ -418,8 +418,10 @@ class ControlsSection extends StatelessWidget {
           // Action buttons
           ActionButtons(controller: controller, galleryTitle: galleryTitle),
 
-          // Compact selection bar when images are loaded
-          if (controller.imageUrls.isNotEmpty && !controller.isLoading) ...[
+          // Compact selection bar when multiple/gallery images are loaded
+          if (controller.imageUrls.isNotEmpty &&
+              !controller.isLoading &&
+              !controller.isDirectImageResult) ...[
             const SizedBox(height: 12),
             _buildSelectionAndFilterBar(context),
           ],

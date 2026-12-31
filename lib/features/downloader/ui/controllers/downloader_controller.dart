@@ -55,6 +55,8 @@ class DownloaderController extends ChangeNotifier {
   List<ImageData> imageUrls = [];
   Set<String> selectedUrls = {};
   ImageFormatFilter formatFilter = ImageFormatFilter.all;
+  bool isDirectImageResult = false;
+  DirectImageMetadata? directImageMetadata;
   bool isLoading = false;
   bool isDownloading = false;
   bool isSelectionMode = false;
@@ -195,6 +197,8 @@ class DownloaderController extends ChangeNotifier {
     imageUrls.clear();
     selectedUrls.clear();
     formatFilter = ImageFormatFilter.all;
+    isDirectImageResult = false;
+    directImageMetadata = null;
     isSelectionMode = false;
     mainFolderName = '';
     subFolderName = '';
@@ -304,6 +308,8 @@ class DownloaderController extends ChangeNotifier {
         imageUrls.clear();
         selectedUrls.clear();
         formatFilter = ImageFormatFilter.all;
+        isDirectImageResult = true;
+        directImageMetadata = null;
         isSelectionMode = false;
         downloadsSuccessful = 0;
         downloadsFailed = 0;
@@ -314,6 +320,11 @@ class DownloaderController extends ChangeNotifier {
 
         if (!context.mounted) return;
         await checkPermissions(context);
+        if (!context.mounted) return;
+
+        final metadata = await downloaderService.fetchDirectImageMetadata(
+          trimmedUrl,
+        );
         if (!context.mounted) return;
 
         final derivedTitle = downloaderService.deriveDirectImageTitle(
@@ -337,6 +348,7 @@ class DownloaderController extends ChangeNotifier {
           galleryTitle: albumTitle,
         );
 
+        directImageMetadata = metadata;
         imageUrls = [
           ImageData(thumbnailUrl: trimmedUrl, originalUrl: trimmedUrl),
         ];
@@ -349,6 +361,9 @@ class DownloaderController extends ChangeNotifier {
         return;
       }
     }
+
+    isDirectImageResult = false;
+    directImageMetadata = null;
 
     final isImgBB = lowerUrl.contains('ibb.co') ||
         lowerUrl.contains('imgbb.com') ||
@@ -650,6 +665,8 @@ class DownloaderController extends ChangeNotifier {
     imageUrls.clear();
     selectedUrls.clear();
     formatFilter = ImageFormatFilter.all;
+    isDirectImageResult = false;
+    directImageMetadata = null;
     isSelectionMode = false;
     downloadsSuccessful = 0;
     downloadsFailed = 0;

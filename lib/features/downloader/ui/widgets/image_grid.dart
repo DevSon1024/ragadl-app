@@ -128,7 +128,8 @@ class ImageGridItem extends StatelessWidget {
                       child: CachedNetworkImage(
                         imageUrl: imageData.thumbnailUrl,
                         fit: BoxFit.cover,
-                        memCacheWidth: 250,
+                        memCacheWidth: 400,
+                        fadeInDuration: const Duration(milliseconds: 150),
                         placeholder:
                             (context, url) => Shimmer.fromColors(
                               baseColor: color.surfaceContainerHighest

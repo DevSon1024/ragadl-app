@@ -10,6 +10,7 @@ class UniversalParser implements SiteParser {
     '.webp',
     '.gif',
     '.avif',
+    '.bmp',
   ];
 
   static const List<String> _noiseKeywords = [
