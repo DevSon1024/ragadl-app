@@ -13,7 +13,7 @@ import '../../../downloader/logic/downloader_service.dart';
 /// URL pattern for a gallery page:
 ///   `https://www.teluguone.com/photos/gallery/<actor-slug>-photos-<id>.html`
 class TeluguOneParser implements SiteParser {
-  // Gallery index — extracts individual gallery page links from a profile/actor
+  // Gallery index - extracts individual gallery page links from a profile/actor
   // listing page.
   @override
   List<String> extractGalleryLinks(dom.Document document, String profileUrl) {
@@ -69,15 +69,15 @@ class TeluguOneParser implements SiteParser {
     return null;
   }
 
-  // Pagination — TeluguOne galleries are single-page so always return 1.
+  // Pagination - TeluguOne galleries are single-page so always return 1.
   @override
   int getPages(dom.Document document) => 1;
 
-  // Date — not reliably available; return now as fallback.
+  // Date - not reliably available; return now as fallback.
   @override
   DateTime getDate(dom.Document document) => DateTime.now();
 
-  // Image extraction — core logic.
+  // Image extraction - core logic.
   //
   // Strategy (mirrors memo.py):
   //   1. Find every absolute URL matching a JPG/JPEG/PNG/WEBP image.
@@ -123,7 +123,7 @@ class TeluguOneParser implements SiteParser {
     return imageDataSet.toList();
   }
 
-  // Gallery ID — use numeric segment from URL, or fallback to hash.
+  // Gallery ID - use numeric segment from URL, or fallback to hash.
   @override
   String extractGalleryId(String url) {
     // e.g. …-photos-12345.html  →  12345
@@ -140,7 +140,7 @@ class TeluguOneParser implements SiteParser {
     return url.hashCode.abs().toString();
   }
 
-  // Page URL construction — single page, always return baseUrl.
+  // Page URL construction - single page, always return baseUrl.
   @override
   String constructPageUrl(String baseUrl, String galleryId, int index) =>
       baseUrl;

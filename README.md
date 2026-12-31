@@ -34,33 +34,33 @@
 
 RagaDL utilizes a strategy-based scraping engine. The parser automatically cleans markup patterns and extracts source images from the supported portals:
 
-- **Ragalahari (`ragalahari.com`, `m.ragalahari.com`)** &mdash; Accesses public gallery listings and resolves full high-resolution image sets.
-- **Idlebrain (`idlebrain.com`)** &mdash; Filters out promotional layouts and strips thumbnail prefixes to retrieve clean original source files.
-- **Behindwoods (`behindwoods.com`)** &mdash; Supports large cinema galleries with a batch range selector (`Start Image` to `End Image`) to crawl and download in custom slices.
-- **HamaraPhotos (`hamaraphotos.com`)** &mdash; Scrapes high-resolution event and celebrity albums with noise and ad filtering.
-- **TeluguOne (`teluguone.com`)** &mdash; Parses public photo albums and resolves high-definition gallery assets.
-- **ImgBB (`ibb.co`)** &mdash; Extracts direct image links from shared ImgBB galleries.
+- **Ragalahari (`ragalahari.com`, `m.ragalahari.com`)** - Accesses public gallery listings and resolves full high-resolution image sets.
+- **Idlebrain (`idlebrain.com`)** - Filters out promotional layouts and strips thumbnail prefixes to retrieve clean original source files.
+- **Behindwoods (`behindwoods.com`)** - Supports large cinema galleries with a batch range selector (`Start Image` to `End Image`) to crawl and download in custom slices.
+- **HamaraPhotos (`hamaraphotos.com`)** - Scrapes high-resolution event and celebrity albums with noise and ad filtering.
+- **TeluguOne (`teluguone.com`)** - Parses public photo albums and resolves high-definition gallery assets.
+- **ImgBB (`ibb.co`)** - Extracts direct image links from shared ImgBB galleries.
 
 ---
 
 > ## Key Features
 
-- **Smart Paste-Link Downloader** &mdash; Paste a gallery link from any supported portal. The scraper detects the domain, crawls images via background isolates, and displays a responsive interactive preview grid.
-- **Controlled Batch Downloading** &mdash; Queues downloads via background worker isolates using a connection-pooled HTTP client with support for pausing, resuming, and cancelling downloads.
-- **Range-Bound Fetching** &mdash; Custom start/end range selectors for massive Behindwoods galleries, allowing efficient data usage.
-- **Download Manager & Notifications** &mdash; Real-time task tracking with rich background progress notifications and cancellation controls.
-- **Link History & Local Gallery** &mdash; Stores previously pasted links and downloaded albums locally with search, sorting, and an integrated recycle bin.
-- **Material 3 Customization** &mdash; Sleek dark and light themes with dynamic seed-based color generation adapting across the entire UI.
-- **Storage & Backup Controls** &mdash; Manage app storage, clear cache, and export/import link history and app settings.
+- **Smart Paste-Link Downloader** - Paste a gallery link from any supported portal. The scraper detects the domain, crawls images via background isolates, and displays a responsive interactive preview grid.
+- **Controlled Batch Downloading** - Queues downloads via background worker isolates using a connection-pooled HTTP client with support for pausing, resuming, and cancelling downloads.
+- **Range-Bound Fetching** - Custom start/end range selectors for massive Behindwoods galleries, allowing efficient data usage.
+- **Download Manager & Notifications** - Real-time task tracking with rich background progress notifications and cancellation controls.
+- **Link History & Local Gallery** - Stores previously pasted links and downloaded albums locally with search, sorting, and an integrated recycle bin.
+- **Material 3 Customization** - Sleek dark and light themes with dynamic seed-based color generation adapting across the entire UI.
+- **Storage & Backup Controls** - Manage app storage, clear cache, and export/import link history and app settings.
 
 ---
 
 > ## Architecture & Technical Highlights
 
-- **State Management & Lifecycle** &mdash; Built on **Riverpod** for reactive, compile-safe state caching with `autoDispose` controllers to clean up memory and isolates when leaving pages.
-- **Background Concurrency** &mdash; Scrapers and downloads run on dedicated **Dart Isolates** to completely offload HTML parsing and file I/O from the UI thread.
-- **Connection Pooling** &mdash; Reusable singleton **Dio** client with persistent SSL handshakes and configurable timeouts.
-- **Render Optimizations** &mdash; Uses `RepaintBoundary` wrappers on high-frequency scroll grids and lazy-loads zoom/gesture controllers.
+- **State Management & Lifecycle** - Built on **Riverpod** for reactive, compile-safe state caching with `autoDispose` controllers to clean up memory and isolates when leaving pages.
+- **Background Concurrency** - Scrapers and downloads run on dedicated **Dart Isolates** to completely offload HTML parsing and file I/O from the UI thread.
+- **Connection Pooling** - Reusable singleton **Dio** client with persistent SSL handshakes and configurable timeouts.
+- **Render Optimizations** - Uses `RepaintBoundary` wrappers on high-frequency scroll grids and lazy-loads zoom/gesture controllers.
 
 ---
 
