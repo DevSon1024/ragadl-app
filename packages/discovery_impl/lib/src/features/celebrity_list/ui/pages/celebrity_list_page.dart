@@ -30,10 +30,12 @@ class CelebrityListPage extends ConsumerStatefulWidget {
 
 class _CelebrityListPageState extends ConsumerState<CelebrityListPage> {
   late final TextEditingController _searchController;
+  late final StateController<String> _searchQueryNotifier;
 
   @override
   void initState() {
     super.initState();
+    _searchQueryNotifier = ref.read(searchQueryProvider.notifier);
     _searchController = TextEditingController(
       text: ref.read(searchQueryProvider),
     );
@@ -43,7 +45,7 @@ class _CelebrityListPageState extends ConsumerState<CelebrityListPage> {
   void dispose() {
     _searchController.dispose();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(searchQueryProvider.notifier).state = '';
+      _searchQueryNotifier.state = '';
     });
     super.dispose();
   }

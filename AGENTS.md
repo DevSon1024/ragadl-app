@@ -44,3 +44,26 @@ You must actively maintain the project's changelog. After every completed task, 
 ## 5. Version Control (Git) Protocol
 
 - **Do not commit or push** any changes to the repository until explicitly being asked to do so.[cite: 3]
+
+## 6. Modular Multi-Package Workspace Architecture
+
+RagaDL uses a 5-package **Dart Pub Workspace** (`resolution: workspace`, Dart `^3.11.0`):
+
+- **`ragadl` (root `lib/`):** Core downloader, download manager, history, settings, and app shell (`lib/app_bootstrap.dart`).
+- **`packages/ragadl_shared`:** Self-contained shared services, theme configuration, and common widgets (`DioClient`, `CommonErrorView`, `calculateGridColumns`, `CommonSearchBar`, `ThemeConfig`, `ThemeNotifier`).
+- **`packages/discovery_api`:** Pure contract package (`DiscoveryFeatureEntry`, `DiscoveryFeatureConfig`, `DiscoveryNavTab`, `DiscoveryHostBridge`, `DiscoveryGalleryParser`).
+- **`packages/discovery_noop`:** Lightweight stub (`NoOpDiscoveryFeatureEntry`) used by `lib/main_downloader.dart` (and `lib/main.dart`).
+- **`packages/discovery_impl`:** Full discovery implementation (`RealDiscoveryFeatureEntry`) porting `oldyGoldy` features (celebrity directory, latest feeds, gallery browser, favorites, GitHub DB sync).
+
+### Strict Module Boundary Rules
+- **Only `lib/main_full.dart`** may import `package:discovery_impl/...`. Every other file under `lib/` must import only `package:discovery_api/...` or `package:ragadl_shared/...` (with `lib/main_downloader.dart` importing `package:discovery_noop/...`).
+- **`packages/discovery_api`, `packages/discovery_noop`, and `packages/discovery_impl` must NEVER import `package:ragadl/...` (root `lib/`).**
+- **Flavor-scoped assets:** `assets/data/` must remain scoped strictly to `flavors: [full]` in `pubspec.yaml`.
+
+### Mandatory Pre-Commit Verification
+Run these checks before committing changes:
+```bash
+dart run tool/verify_modular_boundaries.dart
+flutter analyze lib packages/ragadl_shared packages/discovery_api packages/discovery_noop packages/discovery_impl test
+flutter test
+```

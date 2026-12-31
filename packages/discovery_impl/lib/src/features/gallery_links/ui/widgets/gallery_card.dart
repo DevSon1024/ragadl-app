@@ -100,7 +100,7 @@ class GalleryCard extends StatelessWidget {
             child: const Center(child: CircularProgressIndicator()),
           );
         },
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           color: theme.colorScheme.errorContainer,
           child: Icon(Icons.broken_image, size: 60, color: theme.colorScheme.onErrorContainer),
         ),
