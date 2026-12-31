@@ -10,7 +10,6 @@ import 'package:ragadl_shared/ragadl_shared.dart';
 
 import '../../../discovery_runtime.dart';
 import '../../../shared/utils/celebrity_utils.dart';
-import '../models/scraping_models.dart';
 import 'gallery_cache_service.dart';
 
 /// Result of fetching a profile's gallery URL listing (and any listing-seeded cards).
@@ -268,46 +267,6 @@ class GalleryScraper {
             return null;
           }
         })();
-  }
-
-  // --- Compatibility Wrappers (replaced by Phase 3 UI streaming) ---
-
-  Future<GalleryScrapingResult> fetchGalleryUrls(String profileUrl) async {
-    try {
-      final result = await fetchProfileListings(
-        profileUrl,
-        forceRefresh: true,
-      );
-      return GalleryScrapingResult(urls: result.urls);
-    } on DioException catch (de) {
-      if (de.type == DioExceptionType.connectionTimeout ||
-          de.type == DioExceptionType.receiveTimeout ||
-          de.type == DioExceptionType.sendTimeout ||
-          de.type == DioExceptionType.connectionError) {
-        throw Exception('Slow internet connection. Please try again.');
-      }
-      throw Exception('Network error: ${de.message}');
-    }
-  }
-
-  Future<GalleryScrapingResult> loadBatchItems(List<String> urls) async {
-    final token = CancelToken();
-    final itemsByIndex = <int, GalleryItem>{};
-    await for (final event in streamPageItems(
-      pageUrls: urls,
-      cancelToken: token,
-    )) {
-      if (event.isHydration) {
-        itemsByIndex.addAll(event.hydratedSlots!);
-      } else if (event.isSlotSuccess) {
-        itemsByIndex[event.index!] = event.item!;
-      }
-    }
-    final ordered = [
-      for (var i = 0; i < urls.length; i++)
-        if (itemsByIndex.containsKey(i)) itemsByIndex[i]!,
-    ];
-    return GalleryScrapingResult(items: ordered);
   }
 
   Future<bool> checkGalleryAvailability(String galleryUrl) async {

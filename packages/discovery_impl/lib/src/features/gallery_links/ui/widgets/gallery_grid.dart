@@ -8,51 +8,60 @@ class GalleryGrid extends ConsumerWidget {
   final GalleryLinksState state;
   final GalleryLinksParam param;
   final Function(String url, String title) onTapCard;
+  final void Function(int index) onRetrySlot;
 
   const GalleryGrid({
     super.key,
     required this.state,
     required this.param,
     required this.onTapCard,
+    required this.onRetrySlot,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final urls = state.currentPageUrls;
+    final slots = state.pageSlots;
 
     return GridView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(12),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: calculateGridColumns(context), // From your shared utils
+        crossAxisCount: calculateGridColumns(context),
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
         childAspectRatio: 0.75,
       ),
-      itemCount: urls.length,
+      itemCount: slots.length,
       itemBuilder: (context, index) {
-        final url = urls[index];
-        final item = state.loadedItems[url];
+        final slot = slots[index];
+        final item = slot.item;
 
         return _buildAnimatedItem(
-          keyId: url,
+          keyId: slot.url,
           index: index,
           child: GalleryCard(
-            url: url,
+            url: slot.url,
             item: item,
-            isFavorite: state.favoriteUrls.contains(url),
+            status: slot.status,
+            errorMessage: slot.errorMessage,
+            isFavorite: state.favoriteUrls.contains(slot.url),
             onTap: item != null ? () => onTapCard(item.url, item.title) : () {},
-            onLongPress:
-                item != null
-                    ? () => ref
-                        .read(galleryLinksViewModelProvider(param).notifier)
-                        .toggleGalleryFavorite(item)
-                    : () {},
-            onToggleFavorite:
-                item != null
-                    ? () => ref
-                        .read(galleryLinksViewModelProvider(param).notifier)
-                        .toggleGalleryFavorite(item)
-                    : () {},
+            onLongPress: item != null
+                ? () => ref
+                    .read(galleryLinksViewModelProvider(param).notifier)
+                    .toggleGalleryFavorite(item)
+                : () {},
+            onToggleFavorite: item != null
+                ? () => ref
+                    .read(galleryLinksViewModelProvider(param).notifier)
+                    .toggleGalleryFavorite(item)
+                : () {},
+            onRetry: slot.status == GallerySlotStatus.failed
+                ? () => onRetrySlot(index)
+                : null,
+            onOpenDirect: slot.status == GallerySlotStatus.failed
+                ? () => onTapCard(slot.url, param.celebrityName)
+                : null,
           ),
         );
       },
@@ -67,11 +76,11 @@ class GalleryGrid extends ConsumerWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(keyId),
       tween: Tween<double>(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 300 + (index * 50).clamp(0, 500)),
+      duration: Duration(milliseconds: 220 + (index * 30).clamp(0, 300)),
       curve: Curves.easeOutCubic,
       builder: (context, value, child) {
         return Transform.translate(
-          offset: Offset(0, 20 * (1 - value)),
+          offset: Offset(0, 14 * (1 - value)),
           child: Opacity(opacity: value, child: child),
         );
       },
