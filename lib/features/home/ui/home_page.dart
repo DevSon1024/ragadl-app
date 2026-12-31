@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:discovery_api/discovery_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../../core/discovery/discovery_feature_scope.dart';
+import '../../../core/discovery/host_gallery_parser.dart';
 import '../../downloader/ui/pages/link_history_page.dart';
 import '../../history/ui/history_page.dart';
 
@@ -23,11 +26,37 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> implements DiscoveryHostBridge {
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+
+  @override
+  DiscoveryGalleryParser get galleryParser => const HostGalleryParser();
+
+  @override
+  void openUrlInDownloader(
+    BuildContext context,
+    String url, {
+    String? title,
+    String? folder,
+  }) {
+    widget.onDownloadSelected(url: url, folder: folder, title: title);
+  }
+
+  @override
+  void openSettings(BuildContext context) {
+    widget.openSettings();
+  }
+
+  @override
+  void openHistory(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HistoryPage()),
+    );
   }
 
   Future<void> _launchUrl(String urlString) async {
@@ -118,24 +147,40 @@ class _HomePageState extends State<HomePage> {
             child: SafeArea(
               top: false, // Don't apply safe area to top
               bottom: false,
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 100),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  _buildHeroHeader(context),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildQuickActions(context),
-                  ),
-                  const SizedBox(height: 16),
-                  // Social Links Section
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildSocialLinks(context),
-                  ),
-                  const SizedBox(height: 24),
-                ],
+              child: Builder(
+                builder: (context) {
+                  final discovery = DiscoveryFeatureScope.maybeOf(context);
+                  final discoveryTiles =
+                      (discovery != null && discovery.isEnabled)
+                          ? discovery.buildSettingsTiles(context, this)
+                          : const <Widget>[];
+                  return ListView(
+                    padding: const EdgeInsets.only(bottom: 100),
+                    physics: const BouncingScrollPhysics(),
+                    children: [
+                      _buildHeroHeader(context),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildQuickActions(context),
+                      ),
+                      if (discoveryTiles.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(children: discoveryTiles),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      // Social Links Section
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildSocialLinks(context),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  );
+                },
               ),
             ),
           ),

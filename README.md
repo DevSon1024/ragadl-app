@@ -89,6 +89,48 @@ flutter build apk --release --split-per-abi
 
 ---
 
+> ## Editions & Build Commands
+
+RagaDL supports two side-by-side Android editions from the same codebase:
+
+| Edition | Flavor | Application ID | Launcher Name | Entrypoint |
+| :--- | :--- | :--- | :--- | :--- |
+| **Downloader** (Core) | `downloader` | `com.devson.ragadl` | `RagaDL` | `lib/main_downloader.dart` |
+| **Full** (Core + Discovery) | `full` | `com.devson.ragadl.full` | `RagaDL Full` | `lib/main_full.dart` |
+
+#### Android Run & Build
+```shell
+# Downloader-only edition (default)
+flutter run --flavor downloader -t lib/main_downloader.dart
+flutter build apk --release --flavor downloader -t lib/main_downloader.dart
+
+# Full edition (side-by-side installable with Downloader)
+flutter run --flavor full -t lib/main_full.dart
+flutter build apk --release --flavor full -t lib/main_full.dart
+```
+
+#### Granular Compile-Time Feature Switches (`full` edition)
+All discovery toggles default to `true` in `lib/main_full.dart` and can be disabled at build time via `--dart-define`:
+- `ENABLE_CELEBRITIES=false`
+- `ENABLE_LATEST_FEED=false`
+- `ENABLE_GALLERY_BROWSER=false`
+- `ENABLE_FAVORITES=false`
+- `ENABLE_DATABASE_SYNC=false`
+
+Example:
+```shell
+flutter build apk --release --flavor full -t lib/main_full.dart --dart-define=ENABLE_LATEST_FEED=false --dart-define=ENABLE_DATABASE_SYNC=false
+```
+
+#### Windows Desktop
+Windows builds do not use Android `--flavor` flags; select the edition via `-t`:
+```shell
+flutter run -d windows -t lib/main_downloader.dart
+flutter run -d windows -t lib/main_full.dart
+```
+
+---
+
 ## 💬 Feedback & Contributions
 
 If you find a bug or want to suggest adding support for a new portal, please feel free to open a [GitHub Issue](https://github.com/DevSon1024/ragadl-app/issues).

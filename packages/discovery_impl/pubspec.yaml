@@ -1,0 +1,33 @@
+name: discovery_impl
+description: "Full discovery feature implementation (celebrities, latest feeds, gallery browser, favorites, database sync) for RagaDL"
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  discovery_api: any
+  ragadl_shared: any
+  cached_network_image: ^3.4.1
+  carousel_slider: ^5.1.2
+  csv: ^6.0.0
+  dio: ^5.11.1
+  flutter_riverpod: ^2.6.1
+  html: ^0.15.0
+  http: any
+  intl: ^0.20.2
+  path_provider: ^2.1.5
+  shared_preferences: ^2.2.2
+  shimmer: ^3.0.0
+  smooth_page_indicator: ^1.1.0
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

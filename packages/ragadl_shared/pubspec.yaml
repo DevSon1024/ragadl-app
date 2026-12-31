@@ -1,0 +1,18 @@
+name: ragadl_shared
+description: "Shared core services, theme utilities, and common widgets for RagaDL packages"
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.11.1
+  shared_preferences: ^2.2.2
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
