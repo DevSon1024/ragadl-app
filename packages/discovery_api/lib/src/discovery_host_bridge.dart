@@ -1,7 +1,12 @@
 import 'package:flutter/widgets.dart';
 
+import 'discovery_gallery_parser.dart';
+
 /// Host callbacks exposed to discovery implementations without importing root `lib/`.
 abstract class DiscoveryHostBridge {
+  /// Isolate-safe gallery parser provided by the host app.
+  DiscoveryGalleryParser get galleryParser;
+
   /// Hands a gallery or profile URL directly to the core Downloader flow.
   void openUrlInDownloader(
     BuildContext context,

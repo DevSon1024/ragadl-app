@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../../core/discovery/discovery_feature_scope.dart';
+import '../../../core/discovery/host_gallery_parser.dart';
 import '../../downloader/ui/pages/link_history_page.dart';
 import '../../history/ui/history_page.dart';
 
@@ -31,6 +32,9 @@ class _HomePageState extends State<HomePage> implements DiscoveryHostBridge {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
+
+  @override
+  DiscoveryGalleryParser get galleryParser => const HostGalleryParser();
 
   @override
   void openUrlInDownloader(

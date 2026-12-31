@@ -15,6 +15,9 @@ class NoOpDiscoveryFeatureEntry implements DiscoveryFeatureEntry {
   Future<void> initialize() async {}
 
   @override
+  Widget wrapApp(Widget child) => child;
+
+  @override
   List<DiscoveryNavTab> buildNavigationTabs(DiscoveryHostBridge host) =>
       const [];
 
@@ -24,6 +27,12 @@ class NoOpDiscoveryFeatureEntry implements DiscoveryFeatureEntry {
     DiscoveryHostBridge host,
   ) =>
       const [];
+
+  @override
+  Future<void> clearCaches() async {}
+
+  @override
+  Future<int> getCacheSizeBytes() async => 0;
 
   @override
   void dispose() {}

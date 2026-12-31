@@ -12,12 +12,21 @@ abstract class DiscoveryFeatureEntry {
 
   Future<void> initialize();
 
+  /// Wraps the root app widget (e.g. for discovery-scoped providers).
+  Widget wrapApp(Widget child) => child;
+
   List<DiscoveryNavTab> buildNavigationTabs(DiscoveryHostBridge host);
 
   List<Widget> buildSettingsTiles(
     BuildContext context,
     DiscoveryHostBridge host,
   );
+
+  /// Clears discovery-owned caches (e.g. profile/gallery metadata caches).
+  Future<void> clearCaches() async {}
+
+  /// Returns total bytes used by discovery-owned caches.
+  Future<int> getCacheSizeBytes() async => 0;
 
   void dispose();
 }

@@ -3,6 +3,7 @@ import 'package:discovery_api/discovery_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/discovery/discovery_feature_scope.dart';
+import '../../../core/discovery/host_gallery_parser.dart';
 import '../../downloader/ui/pages/ragadl_page.dart';
 import '../../history/ui/history_page.dart';
 import 'display_settings_page.dart';
@@ -225,6 +226,9 @@ class SettingsPage extends ConsumerWidget {
 
 class _FallbackDiscoveryHostBridge implements DiscoveryHostBridge {
   const _FallbackDiscoveryHostBridge();
+
+  @override
+  DiscoveryGalleryParser get galleryParser => const HostGalleryParser();
 
   @override
   void openUrlInDownloader(

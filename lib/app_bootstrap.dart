@@ -9,6 +9,7 @@ import 'package:ragadl_shared/ragadl_shared.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'core/discovery/discovery_feature_scope.dart';
+import 'core/discovery/host_gallery_parser.dart';
 import 'core/permissions.dart';
 import 'core/services/notification_controller.dart';
 import 'features/download_manager/download_manager_page.dart';
@@ -60,9 +61,11 @@ Future<void> bootstrapRagaDlApp({
 
   runApp(
     ProviderScope(
-      child: DiscoveryFeatureScope(
-        entry: discoveryFeature,
-        child: const MyApp(),
+      child: discoveryFeature.wrapApp(
+        DiscoveryFeatureScope(
+          entry: discoveryFeature,
+          child: const MyApp(),
+        ),
       ),
     ),
   );
@@ -230,6 +233,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
       _onNavItemTapped(index);
     }
   }
+
+  @override
+  DiscoveryGalleryParser get galleryParser => const HostGalleryParser();
 
   @override
   void openUrlInDownloader(
