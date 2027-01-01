@@ -437,6 +437,7 @@ class ControlsSection extends StatelessWidget {
     final selectedCount = controller.selectedUrls.length;
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: color.surfaceContainerLow,
@@ -445,43 +446,70 @@ class ControlsSection extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(
-            selectedCount > 0
-                ? '$selectedCount selected'
-                : '$visibleCount ${visibleCount == 1 ? 'image' : 'images'}',
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: selectedCount > 0 ? color.primary : color.onSurface,
-            ),
-          ),
-          const Spacer(),
-          TextButton.icon(
-            onPressed: visibleCount == 0 ? null : controller.selectAll,
-            icon: const Icon(Icons.select_all_rounded, size: 16),
-            label: const Text('Select All'),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: visibleCount == 0 ? null : controller.invertSelection,
-            icon: const Icon(Icons.flip_rounded, size: 16),
-            label: const Text('Invert'),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-          ),
-          if (selectedCount > 0)
-            TextButton(
-              onPressed: controller.deselectAll,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+          Flexible(
+            child: Text(
+              selectedCount > 0
+                  ? '$selectedCount selected'
+                  : '$visibleCount ${visibleCount == 1 ? 'image' : 'images'}',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: selectedCount > 0 ? color.primary : color.onSurface,
               ),
-              child: const Text('Clear'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 2,
+              runSpacing: 2,
+              children: [
+                TextButton.icon(
+                  onPressed: visibleCount == 0 ? null : controller.selectAll,
+                  icon: const Icon(Icons.select_all_rounded, size: 15),
+                  label: const Text('Select All'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed:
+                      visibleCount == 0 ? null : controller.invertSelection,
+                  icon: const Icon(Icons.flip_rounded, size: 15),
+                  label: const Text('Invert'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+                if (selectedCount > 0)
+                  TextButton.icon(
+                    onPressed: controller.deselectAll,
+                    icon: Icon(
+                      Icons.clear_all_rounded,
+                      size: 16,
+                      color: color.error,
+                    ),
+                    label: Text(
+                      'Clear',
+                      style: TextStyle(color: color.error),
+                    ),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -155,9 +155,28 @@ class RagalahariParser implements SiteParser {
   @override
   DateTime getDate(dom.Document document) {
     try {
-      final dateStr = document.querySelector('.gallerydate time')?.text.trim() ?? '';
-      if (dateStr.startsWith('Updated on ')) {
-        return DateFormat('MMMM dd, yyyy').parse(dateStr.substring(11));
+      final timeEl = document.querySelector('.gallerydate time');
+      final isoAttr = timeEl?.attributes['datetime']?.trim();
+      if (isoAttr != null && isoAttr.isNotEmpty) {
+        final parsedIso = DateTime.tryParse(isoAttr);
+        if (parsedIso != null) return parsedIso;
+      }
+
+      final rawText = (timeEl?.text ?? document.querySelector('.gallerydate')?.text ?? '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      if (rawText.isNotEmpty) {
+        final cleaned = rawText
+            .replaceFirst(RegExp(r'^Updated on\s+', caseSensitive: false), '')
+            .trim();
+        final iso = DateTime.tryParse(cleaned);
+        if (iso != null) return iso;
+
+        for (final pattern in const ['MMMM d, yyyy', 'MMMM dd, yyyy', 'MMM d, yyyy']) {
+          try {
+            return DateFormat(pattern, 'en_US').parse(cleaned);
+          } catch (_) {}
+        }
       }
     } catch (_) {}
     return DateTime.now();

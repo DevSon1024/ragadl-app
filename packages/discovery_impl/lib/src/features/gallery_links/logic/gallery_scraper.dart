@@ -138,12 +138,14 @@ class GalleryScraper {
     final seededByUrl = <String, GalleryItem>{};
     for (final preview in previews) {
       if (!preview.hasCompleteCardMetadata) continue;
+      final parsedDate = _tryParsePreviewDate(preview.date);
+      if (parsedDate == null) continue;
       final item = GalleryItem(
         url: preview.url,
         title: preview.title!.trim(),
         thumbnailUrl: preview.thumbnailUrl!.trim(),
         pages: preview.imageCount ?? 1,
-        date: _tryParsePreviewDate(preview.date) ?? DateTime.now(),
+        date: parsedDate,
       );
       seededItems.add(item);
       seededByUrl[preview.url] = item;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../utils/celebrity_utils.dart';
 
 enum CelebrityCardStyle { grid, list }
 
@@ -72,6 +73,7 @@ class CommonCelebrityCard extends StatelessWidget {
             if (imageUrl != null)
               CachedNetworkImage(
                 imageUrl: imageUrl!,
+                httpHeaders: headers,
                 fit: BoxFit.cover,
                 memCacheWidth: 250,
                 alignment: Alignment.topCenter,

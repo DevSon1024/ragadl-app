@@ -7,6 +7,7 @@ import 'src/core/services/github_data_sync_service.dart';
 import 'src/discovery_runtime.dart';
 import 'src/features/celebrity_list/ui/pages/celebrity_list_page.dart';
 import 'src/features/gallery_links/logic/gallery_cache_service.dart';
+import 'src/features/latest/core/services/latest_scraper_service.dart';
 import 'src/features/latest/ui/pages/actor_page.dart';
 import 'src/features/latest/ui/pages/actress_page.dart';
 import 'src/features/latest/ui/pages/celebrity_page.dart';
@@ -148,6 +149,7 @@ class RealDiscoveryFeatureEntry implements DiscoveryFeatureEntry {
 
   @override
   Future<void> clearCaches() async {
+    LatestScraperService.clearCache();
     await GalleryCacheService.instance.clearCaches();
   }
 
@@ -165,15 +167,35 @@ class _LatestHubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme;
     return DefaultTabController(
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Latest'),
-          bottom: const TabBar(
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: color.primaryContainer.withValues(alpha: 0.25),
+          surfaceTintColor: Colors.transparent,
+          title: Text(
+            'Latest Updates',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          bottom: TabBar(
             isScrollable: true,
-            tabs: [
-              Tab(text: 'All Celebrities'),
+            tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
+            indicatorSize: TabBarIndicatorSize.label,
+            labelStyle: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            unselectedLabelStyle: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
+            tabs: const [
+              Tab(text: 'Celebrities'),
               Tab(text: 'Actresses'),
               Tab(text: 'Actors'),
               Tab(text: 'Events'),
@@ -182,10 +204,10 @@ class _LatestHubPage extends StatelessWidget {
         ),
         body: const TabBarView(
           children: [
-            LatestCelebrityPage(),
-            ActressPage(),
-            ActorPage(),
-            LatestEventsPage(),
+            LatestCelebrityPage(showAppBar: false),
+            ActressPage(showAppBar: false),
+            ActorPage(showAppBar: false),
+            LatestEventsPage(showAppBar: false),
           ],
         ),
       ),

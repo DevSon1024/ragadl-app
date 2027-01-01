@@ -110,7 +110,7 @@ class GalleryCacheService {
   static final GalleryCacheService instance = GalleryCacheService();
 
   static const String _favoriteKey = 'favorites';
-  static const String _cardsFileName = 'gallery_cards_v1.json';
+  static const String _cardsFileName = 'gallery_cards_v2.json';
   static const String _profilesFileName = 'profile_index_v1.json';
 
   final int maxEntries;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../../../shared/utils/celebrity_utils.dart';
 import '../../core/models/latest_item.dart';
 
 class LatestCarousel extends StatelessWidget {
@@ -38,7 +39,10 @@ class LatestCarousel extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 image: DecorationImage(
-                  image: CachedNetworkImageProvider(item.image),
+                  image: CachedNetworkImageProvider(
+                    item.image,
+                    headers: headers,
+                  ),
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
                 ),

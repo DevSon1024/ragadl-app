@@ -331,16 +331,17 @@ class _MainScreenState extends ConsumerState<MainScreen>
         bottomNavigationBar: AnimatedBuilder(
           animation: _navSlideAnimation,
           builder: (context, child) {
+            final isCompact = tabs.length > 4;
             return Transform.translate(
               offset: Offset(0, (1 - _navSlideAnimation.value) * 100),
               child: Container(
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
+                margin: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 10 : 16,
+                  vertical: isCompact ? 12 : 16,
                 ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface.withValues(alpha: 1),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(isCompact ? 22 : 24),
                   boxShadow: [
                     BoxShadow(
                       color: theme.shadowColor.withValues(alpha: 0.1),
@@ -354,16 +355,23 @@ class _MainScreenState extends ConsumerState<MainScreen>
                   ),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(isCompact ? 22 : 24),
                   child: SizedBox(
-                    height: 80,
+                    height: isCompact ? 68 : 80,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompact ? 4 : 8,
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           for (int i = 0; i < tabs.length; i++)
-                            _buildModernNavItem(i, tabs[i], clampedIndex),
+                            _buildModernNavItem(
+                              i,
+                              tabs[i],
+                              clampedIndex,
+                              isCompact: isCompact,
+                            ),
                         ],
                       ),
                     ),
@@ -377,9 +385,17 @@ class _MainScreenState extends ConsumerState<MainScreen>
     );
   }
 
-  Widget _buildModernNavItem(int index, _ShellTab item, int selectedIndex) {
+  Widget _buildModernNavItem(
+    int index,
+    _ShellTab item,
+    int selectedIndex, {
+    bool isCompact = false,
+  }) {
     final isSelected = selectedIndex == index;
     final theme = Theme.of(context);
+    final iconSize = isCompact
+        ? (isSelected ? 22.0 : 20.0)
+        : (isSelected ? 26.0 : 24.0);
 
     return Expanded(
       child: AnimatedContainer(
@@ -393,7 +409,10 @@ class _MainScreenState extends ConsumerState<MainScreen>
             splashColor: theme.colorScheme.primary.withValues(alpha: 0.1),
             highlightColor: theme.colorScheme.primary.withValues(alpha: 0.05),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: EdgeInsets.symmetric(
+                vertical: isCompact ? 6 : 8,
+                horizontal: isCompact ? 2 : 0,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -403,7 +422,12 @@ class _MainScreenState extends ConsumerState<MainScreen>
                         : null,
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
-                    padding: EdgeInsets.all(isSelected ? 8 : 6),
+                    padding: isCompact
+                        ? EdgeInsets.symmetric(
+                            horizontal: isSelected ? 10 : 6,
+                            vertical: 4,
+                          )
+                        : EdgeInsets.all(isSelected ? 8 : 6),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? theme.colorScheme.primary.withValues(alpha: 0.15)
@@ -427,7 +451,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
                                   .length;
                               final icon = Icon(
                                 isSelected ? item.activeIcon : item.icon,
-                                size: isSelected ? 26 : 24,
+                                size: iconSize,
                                 color: isSelected
                                     ? theme.colorScheme.primary
                                     : theme.colorScheme.onSurface
@@ -444,18 +468,20 @@ class _MainScreenState extends ConsumerState<MainScreen>
                           )
                         : Icon(
                             isSelected ? item.activeIcon : item.icon,
-                            size: isSelected ? 26 : 24,
+                            size: iconSize,
                             color: isSelected
                                 ? theme.colorScheme.primary
                                 : theme.colorScheme.onSurface
                                     .withValues(alpha: 0.6),
                           ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: isCompact ? 2 : 4),
                   AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 200),
                     style: TextStyle(
-                      fontSize: isSelected ? 12 : 11,
+                      fontSize: isCompact
+                          ? (isSelected ? 10.5 : 10.0)
+                          : (isSelected ? 12 : 11),
                       fontWeight:
                           isSelected ? FontWeight.w600 : FontWeight.w500,
                       color: isSelected
@@ -463,7 +489,16 @@ class _MainScreenState extends ConsumerState<MainScreen>
                           : theme.colorScheme.onSurface
                               .withValues(alpha: 0.6),
                     ),
-                    child: Text(item.label),
+                    child: isCompact
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          )
+                        : Text(item.label),
                   ),
                 ],
               ),

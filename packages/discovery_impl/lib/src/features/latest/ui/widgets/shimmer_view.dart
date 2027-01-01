@@ -4,26 +4,35 @@ import 'package:carousel_slider/carousel_slider.dart';
 
 class ShimmerView extends StatelessWidget {
   final String title;
+  final bool showAppBar;
 
-  const ShimmerView({super.key, required this.title});
+  const ShimmerView({
+    super.key,
+    required this.title,
+    this.showAppBar = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
     return CustomScrollView(
       slivers: [
-        SliverAppBar(
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          backgroundColor: color.primaryContainer.withValues(alpha: 0.25),
-          surfaceTintColor: Colors.transparent,
-          title: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        if (showAppBar)
+          SliverAppBar(
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            backgroundColor: color.primaryContainer.withValues(alpha: 0.25),
+            surfaceTintColor: Colors.transparent,
+            title: Text(
+              title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            floating: true,
+            snap: true,
           ),
-          floating: true,
-          snap: true,
-        ),
         SliverToBoxAdapter(
           child: Shimmer.fromColors(
             baseColor: Colors.grey[300]!,

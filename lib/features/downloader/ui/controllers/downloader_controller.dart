@@ -160,29 +160,53 @@ class DownloaderController extends ChangeNotifier {
     String? initialFolder,
     required Future<void> Function(String) processGallery,
   }) {
-    if (!isInitialized ||
-        (initialUrl != null && initialUrl != urlController.text) ||
-        (initialFolder != null && initialFolder != folderController.text)) {
-      if (initialUrl != null) {
-        urlController.text = initialUrl;
+    final normalizedNewUrl = initialUrl?.trim();
+    final previousUrl = urlController.text.trim();
+    final urlChanged = normalizedNewUrl != null &&
+        normalizedNewUrl.isNotEmpty &&
+        normalizedNewUrl != previousUrl;
+    final folderChanged =
+        initialFolder != null && initialFolder != folderController.text;
+
+    if (!isInitialized || urlChanged || folderChanged) {
+      if (urlChanged) {
+        _cancelActiveFetch();
+        imageUrls.clear();
+        selectedUrls.clear();
+        formatFilter = ImageFormatFilter.all;
+        isSelectionMode = false;
+        isDirectImageResult = false;
+        directImageMetadata = null;
+        albumTitle = null;
+        error = null;
+        currentPage = 1;
+        totalPages = 1;
+        isLoading = false;
       }
 
-      if (initialFolder != null) {
+      if (normalizedNewUrl != null && normalizedNewUrl.isNotEmpty) {
+        urlController.text = normalizedNewUrl;
+      }
+
+      if (initialFolder != null && initialFolder.isNotEmpty) {
         mainFolderName = initialFolder;
         folderController.text = initialFolder;
       }
 
-      if (initialUrl != null &&
-          initialUrl.isNotEmpty &&
-          initialFolder != null &&
-          initialFolder.isNotEmpty &&
-          !isInitialized) {
-        Future.microtask(() {
-          processGallery(initialUrl);
-        });
-      }
+      final shouldAutoFetch = normalizedNewUrl != null &&
+          normalizedNewUrl.isNotEmpty &&
+          (!isInitialized || urlChanged);
+
       isInitialized = true;
       notifyListeners();
+
+      if (shouldAutoFetch) {
+        Future.microtask(() {
+          if (!_isDisposed) {
+            processGallery(normalizedNewUrl);
+          }
+        });
+      }
     }
   }
 
@@ -213,7 +237,8 @@ class DownloaderController extends ChangeNotifier {
     }
   }
 
-  void clearAll({required void Function() onClearCompleted}) {
+  /// Resets all fetched gallery state and cancels any active fetch.
+  void resetGalleryState() {
     _cancelActiveFetch();
     urlController.clear();
     folderController.clear();
@@ -231,6 +256,7 @@ class DownloaderController extends ChangeNotifier {
     downloadsFailed = 0;
     currentPage = 0;
     totalPages = 1;
+    isLoading = false;
     error = null;
     successMessage = null;
     isInitialized = false;
@@ -241,7 +267,10 @@ class DownloaderController extends ChangeNotifier {
     isLoadMoreLoading = false;
     nextPageUrl = null;
     notifyListeners();
+  }
 
+  void clearAll({required void Function() onClearCompleted}) {
+    resetGalleryState();
     HapticFeedback.mediumImpact();
     onClearCompleted();
   }
