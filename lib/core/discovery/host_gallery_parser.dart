@@ -15,6 +15,22 @@ class HostGalleryParser extends DiscoveryGalleryParser {
   }
 
   @override
+  List<DiscoveryGalleryPreview> extractProfileGalleryPreviews(
+    String html,
+    String profileUrl,
+  ) {
+    final document = html_parser.parse(html);
+    final parser = ParserFactory.getParser(profileUrl);
+    if (parser is RagalahariParser) {
+      return parser.extractProfileGalleryPreviews(document, profileUrl);
+    }
+    return parser
+        .extractGalleryLinks(document, profileUrl)
+        .map((url) => DiscoveryGalleryPreview(url: url))
+        .toList();
+  }
+
+  @override
   DiscoveryGalleryMetadata extractGalleryMetadata(String html, String link) {
     final document = html_parser.parse(html);
     final parser = ParserFactory.getParser(link);

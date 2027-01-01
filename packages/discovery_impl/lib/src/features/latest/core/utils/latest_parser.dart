@@ -7,29 +7,35 @@ class LatestParser {
   static List<LatestItem> parseHtml(String htmlString) {
     final document = html.parse(htmlString);
     final columns = document.getElementsByClassName('column');
+    final baseUri = Uri.parse(baseUrl);
 
-    List<LatestItem> tempList = [];
+    final tempList = <LatestItem>[];
 
-    for (var col in columns) {
+    for (final col in columns) {
       final aTag = col.querySelector('a.galimg');
       final imgTag = aTag?.querySelector('img');
       final h5Tag = col.querySelector('h5.galleryname a.galleryname');
       final h6Tag = col.querySelector('h6.gallerydate');
 
-      final imgSrc = imgTag?.attributes['src'] ?? '';
-      if (!imgSrc.endsWith('thumb.jpg')) continue;
-
-      final partialUrl = aTag?.attributes['href'] ?? '';
-      String fullUrl;
-      if (partialUrl.startsWith('http')) {
-        fullUrl = partialUrl;
-      } else if (partialUrl.startsWith('/')) {
-        fullUrl = baseUrl + partialUrl;
-      } else {
-        fullUrl = '$baseUrl/$partialUrl';
+      final rawImgSrc = (imgTag?.attributes['data-src'] ??
+              imgTag?.attributes['data-original'] ??
+              imgTag?.attributes['src'] ??
+              '')
+          .trim();
+      if (rawImgSrc.isEmpty ||
+          !rawImgSrc.toLowerCase().endsWith('thumb.jpg')) {
+        continue;
       }
-      final galleryTitle = h5Tag?.text.trim() ?? '';
-      final galleryDate = h6Tag?.text.trim() ?? '';
+
+      final imgSrc = baseUri.resolve(rawImgSrc).toString();
+      final partialUrl = aTag?.attributes['href']?.trim() ?? '';
+      if (partialUrl.isEmpty) continue;
+      final fullUrl = baseUri.resolve(partialUrl).toString();
+
+      final galleryTitle =
+          h5Tag?.text.replaceAll(RegExp(r'\s+'), ' ').trim() ?? '';
+      final galleryDate =
+          h6Tag?.text.replaceAll(RegExp(r'\s+'), ' ').trim() ?? '';
 
       tempList.add(LatestItem(
         url: fullUrl,

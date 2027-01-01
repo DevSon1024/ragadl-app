@@ -111,6 +111,15 @@ class _GalleryLinksPageState extends ConsumerState<GalleryLinksPage> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Refresh galleries',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () {
+              ref
+                  .read(galleryLinksViewModelProvider(_param).notifier)
+                  .refreshProfile();
+            },
+          ),
+          IconButton(
             icon: Icon(
               asyncState.maybeWhen(
                 data:
@@ -161,17 +170,25 @@ class _GalleryLinksPageState extends ConsumerState<GalleryLinksPage> {
 
           return Column(
             children: [
-              if (state.loadingPages.contains(state.currentPage))
+              if (state.isStreamingPage || state.isRefreshing)
                 LinearProgressIndicator(
                   backgroundColor:
                       Theme.of(context).colorScheme.surfaceContainer,
                 ),
 
               Expanded(
-                child: GalleryGrid(
-                  state: state,
-                  param: _param,
-                  onTapCard: _handleDownloadNavigation,
+                child: RefreshIndicator(
+                  onRefresh: () => ref
+                      .read(galleryLinksViewModelProvider(_param).notifier)
+                      .refreshProfile(),
+                  child: GalleryGrid(
+                    state: state,
+                    param: _param,
+                    onTapCard: _handleDownloadNavigation,
+                    onRetrySlot: (index) => ref
+                        .read(galleryLinksViewModelProvider(_param).notifier)
+                        .retrySlot(index),
+                  ),
                 ),
               ),
 
@@ -179,10 +196,9 @@ class _GalleryLinksPageState extends ConsumerState<GalleryLinksPage> {
                 PaginationBar(
                   currentPage: state.currentPage,
                   totalPages: state.totalPages,
-                  onPageChanged:
-                      (page) => ref
-                          .read(galleryLinksViewModelProvider(_param).notifier)
-                          .changePage(page),
+                  onPageChanged: (page) => ref
+                      .read(galleryLinksViewModelProvider(_param).notifier)
+                      .goToPage(page),
                 ),
             ],
           );

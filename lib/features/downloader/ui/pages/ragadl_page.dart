@@ -51,6 +51,7 @@ class _RagadlState extends ConsumerState<RagaDL>
     _initializeAnimations();
     
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       ref.read(downloaderControllerProvider).initializeFields(
         initialUrl: widget.initialUrl,
         initialFolder: widget.initialFolder,
@@ -100,6 +101,7 @@ class _RagadlState extends ConsumerState<RagaDL>
     if (widget.initialUrl != oldWidget.initialUrl ||
         widget.initialFolder != oldWidget.initialFolder) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         ref.read(downloaderControllerProvider).initializeFields(
           initialUrl: widget.initialUrl,
           initialFolder: widget.initialFolder,
@@ -135,8 +137,16 @@ class _RagadlState extends ConsumerState<RagaDL>
     final theme = Theme.of(context);
     final color = theme.colorScheme;
     final controller = ref.watch(downloaderControllerProvider);
+    final shouldResetOnPop =
+        widget.initialUrl != null && widget.initialUrl!.isNotEmpty;
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && shouldResetOnPop) {
+          controller.resetGalleryState();
+        }
+      },
+      child: Scaffold(
       backgroundColor: color.surface,
       appBar: AppBar(
         elevation: 0,
@@ -182,6 +192,7 @@ class _RagadlState extends ConsumerState<RagaDL>
           ),
         ],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: _buildDownloadSelectedFab(context, controller),
       body: FadeTransition(
         opacity: _fadeAnimation,
@@ -214,6 +225,7 @@ class _RagadlState extends ConsumerState<RagaDL>
                           baseUrl: url,
                           galleryTitle: widget.galleryTitle,
                           context: context,
+                          forceRefresh: true,
                           showSnackBar: (msg, icon, {isError = false}) {
                             SnackbarHelper.showModernSnackBar(
                               context: context,
@@ -287,6 +299,7 @@ class _RagadlState extends ConsumerState<RagaDL>
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -294,37 +307,56 @@ class _RagadlState extends ConsumerState<RagaDL>
     BuildContext context,
     DownloaderController controller,
   ) {
-    if (controller.selectedUrls.isEmpty || controller.isLoading) return null;
+    final isDirectSingle =
+        controller.isDirectImageResult && controller.imageUrls.length == 1;
+    if (controller.isLoading ||
+        controller.filteredImages.isEmpty ||
+        isDirectSingle) {
+      return null;
+    }
 
     final color = Theme.of(context).colorScheme;
     final selectedCount = controller.selectedUrls.length;
+    final visibleCount = controller.filteredImages.length;
+    final hasSelection = selectedCount > 0;
+    final countToDownload = hasSelection ? selectedCount : visibleCount;
+    final hasBottomNavBar = !(ModalRoute.of(context)?.canPop ?? false);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 88),
+      padding: EdgeInsets.only(bottom: hasBottomNavBar ? 88 : 12),
       child: FloatingActionButton.extended(
-        onPressed: controller.isDownloading
+        onPressed: controller.isDownloading || controller.mainFolderName.isEmpty
             ? null
             : () {
                 HapticFeedback.mediumImpact();
-                controller.downloadSelectedImages(
-                  galleryTitle: widget.galleryTitle,
-                  onResult: (success, message) {
-                    if (success && context.mounted) {
-                      DownloadFlyAnimation.play(
-                        context,
-                        count: selectedCount,
-                      );
-                    }
-                    SnackbarHelper.showModernSnackBar(
-                      context: context,
-                      message: message,
-                      icon: success
-                          ? Icons.download_for_offline_rounded
-                          : Icons.error_rounded,
-                      isError: !success,
+                void handleResult(bool success, String message) {
+                  if (success && context.mounted) {
+                    DownloadFlyAnimation.play(
+                      context,
+                      count: countToDownload,
                     );
-                  },
-                );
+                  }
+                  SnackbarHelper.showModernSnackBar(
+                    context: context,
+                    message: message,
+                    icon: success
+                        ? Icons.download_for_offline_rounded
+                        : Icons.error_rounded,
+                    isError: !success,
+                  );
+                }
+
+                if (hasSelection) {
+                  controller.downloadSelectedImages(
+                    galleryTitle: widget.galleryTitle,
+                    onResult: handleResult,
+                  );
+                } else {
+                  controller.downloadAllImages(
+                    galleryTitle: widget.galleryTitle,
+                    onResult: handleResult,
+                  );
+                }
               },
         backgroundColor: color.primary,
         foregroundColor: color.onPrimary,
@@ -342,7 +374,9 @@ class _RagadlState extends ConsumerState<RagaDL>
         label: Text(
           controller.isDownloading
               ? 'Downloading...'
-              : 'Download Selected ($selectedCount)',
+              : hasSelection
+                  ? 'Download Selected ($selectedCount)'
+                  : 'Download All ($visibleCount)',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),

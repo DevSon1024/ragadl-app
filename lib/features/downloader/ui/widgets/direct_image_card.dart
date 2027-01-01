@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shimmer/shimmer.dart';
 
-import '../../logic/downloader_service.dart';
 import '../controllers/downloader_controller.dart';
 import '../utils/download_fly_animation.dart';
 import '../utils/navigation_helper.dart';

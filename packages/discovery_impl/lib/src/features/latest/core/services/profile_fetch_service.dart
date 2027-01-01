@@ -1,7 +1,9 @@
-import 'package:http/http.dart' as http;
-import 'package:html/parser.dart' as html show parse;
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:html/parser.dart' as html show parse;
+import 'package:ragadl_shared/ragadl_shared.dart';
 import '../../../../discovery_runtime.dart';
+import '../../../../shared/utils/celebrity_utils.dart';
 import '../../../celebrity/data/profile_cache_service.dart';
 import '../../../gallery_links/ui/pages/gallery_links_page.dart';
 import '../models/latest_item.dart';
@@ -56,9 +58,12 @@ class ProfileFetchService {
     void Function(String name, String href) onUpdate,
   ) async {
     try {
-      final response = await http.get(Uri.parse(item.url));
-      if (response.statusCode == 200) {
-        final document = html.parse(response.body);
+      final response = await DioClient().dio.get<String>(
+        item.url,
+        options: Options(headers: headers),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final document = html.parse(response.data!);
         final breadcrumb = document.querySelector('ul.breadcrumbs');
         if (breadcrumb != null) {
           final links = breadcrumb.querySelectorAll('li a');
@@ -137,9 +142,12 @@ class ProfileFetchService {
         return;
       }
 
-      final response = await http.get(Uri.parse(item.url));
-      if (response.statusCode == 200) {
-        final document = html.parse(response.body);
+      final response = await DioClient().dio.get<String>(
+        item.url,
+        options: Options(headers: headers),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final document = html.parse(response.data!);
         final breadcrumb = document.querySelector('ul.breadcrumbs');
 
         if (breadcrumb != null) {
