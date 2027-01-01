@@ -129,9 +129,7 @@ class GalleryScraper {
     final html = response.data!;
     final previews = _injectedParser != null
         ? parser.extractProfileGalleryPreviews(html, profileUrl)
-        : await Isolate.run(
-            () => parser.extractProfileGalleryPreviews(html, profileUrl),
-          );
+        : await _extractPreviewsInIsolate(parser, html, profileUrl);
 
     final urls = previews.map((p) => p.url).toList(growable: false);
     await _cacheService.cacheUrls(profileUrl, urls);
@@ -219,9 +217,7 @@ class GalleryScraper {
         final html = response.data!;
         final metadata = _injectedParser != null
             ? parser.extractGalleryMetadata(html, url)
-            : await Isolate.run(
-                () => parser.extractGalleryMetadata(html, url),
-              );
+            : await _extractMetadataInIsolate(parser, html, url);
 
         final item = GalleryItem(
           url: url,
@@ -293,5 +289,23 @@ class GalleryScraper {
     } catch (e) {
       return false;
     }
+  }
+
+  static Future<List<DiscoveryGalleryPreview>> _extractPreviewsInIsolate(
+    DiscoveryGalleryParser parser,
+    String html,
+    String profileUrl,
+  ) {
+    return Isolate.run(
+      () => parser.extractProfileGalleryPreviews(html, profileUrl),
+    );
+  }
+
+  static Future<DiscoveryGalleryMetadata> _extractMetadataInIsolate(
+    DiscoveryGalleryParser parser,
+    String html,
+    String url,
+  ) {
+    return Isolate.run(() => parser.extractGalleryMetadata(html, url));
   }
 }

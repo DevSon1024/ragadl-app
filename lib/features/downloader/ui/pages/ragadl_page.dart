@@ -214,6 +214,7 @@ class _RagadlState extends ConsumerState<RagaDL>
                           baseUrl: url,
                           galleryTitle: widget.galleryTitle,
                           context: context,
+                          forceRefresh: true,
                           showSnackBar: (msg, icon, {isError = false}) {
                             SnackbarHelper.showModernSnackBar(
                               context: context,

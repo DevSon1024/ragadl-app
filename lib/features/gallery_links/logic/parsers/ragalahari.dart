@@ -46,7 +46,13 @@ class RagalahariParser implements SiteParser {
         ];
         for (final candidate in candidates) {
           final rawSrc = candidate?.trim() ?? '';
-          if (rawSrc.isEmpty || rawSrc.toLowerCase().startsWith('data:')) {
+          final lowerSrc = rawSrc.toLowerCase();
+          if (rawSrc.isEmpty ||
+              lowerSrc.startsWith('data:') ||
+              lowerSrc.contains('blank.') ||
+              lowerSrc.contains('spacer.') ||
+              lowerSrc.contains('loading.') ||
+              lowerSrc.contains('placeholder')) {
             continue;
           }
           thumbnailUrl = baseUri.resolve(rawSrc).toString();

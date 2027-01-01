@@ -178,6 +178,11 @@ class GalleryCard extends StatelessWidget {
         item!.thumbnailUrl!,
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
+        headers: const {
+          'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+          'Referer': 'https://www.ragalahari.com/',
+        },
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return Container(

@@ -102,10 +102,11 @@ class SmartRequestPool {
     final effectiveTimeout = itemTimeout ?? this.itemTimeout;
     final token = cancelToken ?? CancelToken();
 
+    var completed = false;
     late final StreamController<PoolItemResult<T>> controller;
     controller = StreamController<PoolItemResult<T>>(
       onCancel: () {
-        if (!token.isCancelled) {
+        if (!completed && !token.isCancelled) {
           token.cancel('Stream subscription cancelled');
         }
       },
@@ -182,6 +183,7 @@ class SmartRequestPool {
     }
 
     Future.wait(List.generate(workerCount, (_) => runWorker())).whenComplete(() {
+      completed = true;
       if (!controller.isClosed) {
         controller.close();
       }

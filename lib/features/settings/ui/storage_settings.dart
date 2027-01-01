@@ -8,6 +8,7 @@ import 'package:archive/archive_io.dart';
 import 'dart:convert';
 
 import '../../../core/discovery/discovery_feature_scope.dart';
+import '../../downloader/logic/parsed_gallery_cache.dart';
 
 class StoragePage extends StatefulWidget {
   const StoragePage({super.key});
@@ -99,6 +100,7 @@ class _StoragePageState extends State<StoragePage> {
   }
 
   Future<void> _clearCache() async {
+    ParsedGalleryCache.instance.clear();
     final discovery = DiscoveryFeatureScope.maybeOf(context);
     if (discovery != null && discovery.isEnabled) {
       await discovery.clearCaches();

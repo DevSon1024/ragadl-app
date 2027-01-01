@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,8 +77,14 @@ class DownloaderController extends ChangeNotifier {
   bool isLoadMoreLoading = false;
   String? nextPageUrl;
 
+  int _fetchGeneration = 0;
+  CancelToken? _activeCancelToken;
+  bool _isDisposed = false;
+
   @override
   void dispose() {
+    _isDisposed = true;
+    _cancelActiveFetch();
     urlController.removeListener(_handleUrlChange);
     urlFocusNode.removeListener(_handleFocusChange);
     folderFocusNode.removeListener(_handleFocusChange);
@@ -189,7 +196,25 @@ class DownloaderController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _cancelActiveFetch() {
+    _fetchGeneration++;
+    if (_activeCancelToken != null && !_activeCancelToken!.isCancelled) {
+      _activeCancelToken!.cancel('Fetch superseded');
+    }
+    _activeCancelToken = null;
+    downloaderService.stopProcessing();
+  }
+
+  void stopProcessing() {
+    _cancelActiveFetch();
+    if (isLoading) {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
   void clearAll({required void Function() onClearCompleted}) {
+    _cancelActiveFetch();
     urlController.clear();
     folderController.clear();
     startPageController.clear();
@@ -283,7 +308,15 @@ class DownloaderController extends ChangeNotifier {
     required void Function(String message, IconData icon, {bool isError})
     showSnackBar,
     bool isLoadMore = false,
+    bool forceRefresh = false,
   }) async {
+    if (!isLoadMore) {
+      _cancelActiveFetch();
+    }
+    final generation = _fetchGeneration;
+    final token = _activeCancelToken = CancelToken();
+    bool isStale() => _isDisposed || generation != _fetchGeneration || token.isCancelled;
+
     final trimmedUrl = baseUrl.trim();
     final lowerUrl = trimmedUrl.toLowerCase();
 
@@ -751,9 +784,12 @@ class DownloaderController extends ChangeNotifier {
       return;
     }
 
-    downloaderService.processGallery(
+    await downloaderService.processGallery(
       baseUrl: baseUrl,
+      cancelToken: token,
+      forceRefresh: forceRefresh,
       onMessage: (data) {
+        if (isStale()) return;
         if (data['type'] == 'title') {
           final extractedTitle = data['title'];
           if (extractedTitle is String && extractedTitle.trim().isNotEmpty) {

@@ -1,15 +1,19 @@
-import 'dart:isolate';
+import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
+
 import 'package:dio/dio.dart';
 import 'package:html/parser.dart' show parse;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ragadl/core/permissions.dart';
 import 'package:ragadl/core/services/notification_controller.dart';
-import 'package:ragadl/core/services/dio_client.dart';
+import 'package:ragadl_shared/ragadl_shared.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../download_manager/logic/download_manager.dart';
-import '../ui/pages/link_history_page.dart';
 import '../../gallery_links/logic/parsers/site_parser.dart';
+import '../ui/pages/link_history_page.dart';
+import 'parsed_gallery_cache.dart';
 
 // User agents for rotation
 const List<String> userAgents = [
@@ -51,11 +55,42 @@ class ImageData {
   );
 }
 
+class _ParsedPagePayload {
+  final int totalPages;
+  final String? title;
+  final List<ImageData> images;
+
+  const _ParsedPagePayload({
+    required this.totalPages,
+    this.title,
+    required this.images,
+  });
+}
+
 // Main service class for downloader logic
 class DownloaderService {
-  Isolate? _isolate;
-  ReceivePort? _receivePort;
-  SendPort? _sendPort;
+  final Dio _dio;
+  final SmartRequestPool _requestPool;
+  final ParsedGalleryCache _cache;
+  final bool _useIsolateForParsing;
+
+  CancelToken? _activeCancelToken;
+  int _activeGeneration = 0;
+
+  DownloaderService({
+    Dio? dio,
+    SmartRequestPool? requestPool,
+    ParsedGalleryCache? cache,
+    bool useIsolateForParsing = true,
+  }) : _dio = dio ?? DioClient().dio,
+       _requestPool =
+           requestPool ??
+           SmartRequestPool(
+             maxConcurrency: 4,
+             itemTimeout: const Duration(seconds: 10),
+           ),
+       _cache = cache ?? ParsedGalleryCache.instance,
+       _useIsolateForParsing = useIsolateForParsing;
 
   /// Extract gallery ID from URL
   String extractGalleryId(String url) {
@@ -102,7 +137,7 @@ class DownloaderService {
   /// Fallback check via HTTP HEAD to see if the URL serves an image Content-Type.
   Future<bool> checkDirectImageContentType(String url) async {
     try {
-      final response = await DioClient().dio.head<void>(
+      final response = await _dio.head<void>(
         url.trim(),
         options: Options(
           followRedirects: true,
@@ -134,10 +169,14 @@ class DownloaderService {
       final dotIndex = fileName.lastIndexOf('.');
       final baseName =
           dotIndex > 0 ? fileName.substring(0, dotIndex) : fileName;
-      final cleaned = baseName.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_').trim();
+      final cleaned =
+          baseName.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_').trim();
       if (cleaned.isNotEmpty) return cleaned;
     }
-    final host = uri.host.replaceFirst(RegExp(r'^www\.', caseSensitive: false), '');
+    final host = uri.host.replaceFirst(
+      RegExp(r'^www\.', caseSensitive: false),
+      '',
+    );
     return host.isNotEmpty ? host : 'Direct Image';
   }
 
@@ -149,7 +188,7 @@ class DownloaderService {
     String format = _extractFormatFromUrl(trimmed);
 
     try {
-      final response = await DioClient().dio.head<void>(
+      final response = await _dio.head<void>(
         trimmed,
         options: Options(
           followRedirects: true,
@@ -259,7 +298,6 @@ class DownloaderService {
   Future<bool> checkAndRequestPermissions() async {
     bool permissionsGranted = await PermissionHandler.checkStoragePermissions();
     if (!permissionsGranted) {
-      // Note: context is needed here, will be passed from UI
       return false;
     }
     return permissionsGranted;
@@ -303,42 +341,207 @@ class DownloaderService {
     await prefs.setString('base_download_path', path);
   }
 
-  /// Process gallery and extract images
+  /// Process gallery and extract images with Page-0 single fetch,
+  /// [SmartRequestPool] streaming for pages 1..N-1, cooperative [CancelToken],
+  /// and [ParsedGalleryCache] instant re-open caching.
   Future<void> processGallery({
     required String baseUrl,
     required Function(Map<String, dynamic>) onMessage,
+    CancelToken? cancelToken,
+    bool forceRefresh = false,
   }) async {
-    // Kill existing isolate if any
-    _isolate?.kill(priority: Isolate.immediate);
-    _receivePort?.close();
+    stopProcessing();
 
-    // Create new isolate
-    _receivePort = ReceivePort();
-    _isolate = await Isolate.spawn(
-      _processGalleryIsolate,
-      _receivePort!.sendPort,
-    );
+    final generation = _activeGeneration;
+    final token = _activeCancelToken = cancelToken ?? CancelToken();
+    bool isSuperseded() => token.isCancelled || generation != _activeGeneration;
 
-    _receivePort!.listen((data) {
-      if (data is SendPort) {
-        _sendPort = data;
-        _sendPort?.send({
-          'baseUrl': baseUrl,
-          'replyPort': _receivePort!.sendPort,
+    if (!forceRefresh) {
+      final cached = _cache.get(baseUrl);
+      if (cached != null) {
+        if (cached.galleryTitle != null && cached.galleryTitle!.isNotEmpty) {
+          onMessage({'type': 'title', 'title': cached.galleryTitle});
+        }
+        onMessage({
+          'type': 'progress',
+          'currentPage': cached.totalPages,
+          'totalPages': cached.totalPages,
         });
-      } else {
-        onMessage(data);
+        onMessage({'type': 'images', 'images': cached.images});
+        onMessage({
+          'type': 'result',
+          'images': cached.images,
+          'fromCache': true,
+        });
+        return;
       }
-    });
+    }
+
+    try {
+      final page0Response = await _dio.get<String>(
+        baseUrl,
+        cancelToken: token,
+        options: Options(
+          headers: {
+            'User-Agent': userAgents[Random().nextInt(userAgents.length)],
+          },
+          receiveTimeout: const Duration(seconds: 15),
+          sendTimeout: const Duration(seconds: 15),
+        ),
+      );
+
+      if (isSuperseded()) return;
+
+      if (page0Response.statusCode != 200 || page0Response.data == null) {
+        onMessage({
+          'type': 'page_error',
+          'page': 0,
+          'status': page0Response.statusCode,
+        });
+        onMessage({'type': 'result', 'images': const <ImageData>[]});
+        return;
+      }
+
+      final page0Html = page0Response.data!;
+      final page0Payload =
+          _useIsolateForParsing
+              ? await _parseInIsolate(page0Html, baseUrl, true)
+              : _parsePageHtml(
+                html: page0Html,
+                pageUrl: baseUrl,
+                isPage0: true,
+              );
+
+      if (isSuperseded()) return;
+
+      final totalPages = max(1, page0Payload.totalPages);
+      final extractedTitle = page0Payload.title;
+      if (extractedTitle != null && extractedTitle.isNotEmpty) {
+        onMessage({'type': 'title', 'title': extractedTitle});
+      }
+
+      final seenUrls = <String>{};
+      final collectedImages = <ImageData>[];
+      final page0Images = _dedupeNewImages(page0Payload.images, seenUrls);
+      collectedImages.addAll(page0Images);
+
+      onMessage({
+        'type': 'progress',
+        'currentPage': 1,
+        'totalPages': totalPages,
+      });
+      if (page0Images.isNotEmpty) {
+        onMessage({'type': 'images', 'images': page0Images});
+      }
+
+      if (totalPages > 1 && !isSuperseded()) {
+        final galleryId = extractGalleryId(baseUrl);
+        final remainingUrls = [
+          for (var i = 1; i < totalPages; i++)
+            constructPageUrl(baseUrl, galleryId, i),
+        ];
+
+        var completedPages = 1;
+        await for (final poolResult in _requestPool.runStream<List<ImageData>>(
+          keys: remainingUrls,
+          cancelToken: token,
+          maxConcurrency: 4,
+          itemTimeout: const Duration(seconds: 10),
+          task: (pageUrl, pageToken) async {
+            final response = await _dio.get<String>(
+              pageUrl,
+              cancelToken: pageToken,
+              options: Options(
+                headers: {
+                  'User-Agent': userAgents[Random().nextInt(userAgents.length)],
+                },
+                receiveTimeout: const Duration(seconds: 10),
+                sendTimeout: const Duration(seconds: 10),
+              ),
+            );
+            if (response.statusCode != 200 || response.data == null) {
+              throw Exception('HTTP ${response.statusCode}');
+            }
+            final html = response.data!;
+            final parsed =
+                _useIsolateForParsing
+                    ? await _parseInIsolate(html, pageUrl, false)
+                    : _parsePageHtml(
+                      html: html,
+                      pageUrl: pageUrl,
+                      isPage0: false,
+                    );
+            return parsed.images;
+          },
+        )) {
+          if (isSuperseded()) break;
+          completedPages++;
+
+          if (poolResult.isSuccess) {
+            final fresh = _dedupeNewImages(poolResult.value!, seenUrls);
+            if (fresh.isNotEmpty) {
+              collectedImages.addAll(fresh);
+              onMessage({'type': 'images', 'images': fresh});
+            }
+          }
+
+          onMessage({
+            'type': 'progress',
+            'currentPage': completedPages,
+            'totalPages': totalPages,
+          });
+        }
+      }
+
+      if (isSuperseded()) return;
+
+      if (collectedImages.isNotEmpty) {
+        _cache.put(
+          baseUrl,
+          CachedParsedGallery(
+            canonicalUrl: canonicalizeScrapeUrl(baseUrl),
+            images: collectedImages,
+            totalPages: totalPages,
+            galleryTitle: extractedTitle,
+          ),
+        );
+      }
+
+      onMessage({'type': 'result', 'images': collectedImages});
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e) || isSuperseded()) return;
+      onMessage({
+        'type': 'dio_error',
+        'page': 0,
+        'error': e.message,
+        'statusCode': e.response?.statusCode,
+      });
+    } catch (e) {
+      if (isSuperseded()) return;
+      onMessage({'type': 'error', 'error': e.toString()});
+    }
   }
 
-  /// Stop the current processing
+  List<ImageData> _dedupeNewImages(
+    List<ImageData> incoming,
+    Set<String> seenUrls,
+  ) {
+    final fresh = <ImageData>[];
+    for (final img in incoming) {
+      if (seenUrls.add(img.originalUrl)) {
+        fresh.add(img);
+      }
+    }
+    return fresh;
+  }
+
+  /// Cooperatively cancel active processing via [CancelToken].
   void stopProcessing() {
-    _isolate?.kill(priority: Isolate.immediate);
-    _receivePort?.close();
-    _isolate = null;
-    _receivePort = null;
-    _sendPort = null;
+    _activeGeneration++;
+    if (_activeCancelToken != null && !_activeCancelToken!.isCancelled) {
+      _activeCancelToken!.cancel('Processing stopped');
+    }
+    _activeCancelToken = null;
   }
 
   /// Download all images
@@ -398,6 +601,7 @@ class DownloaderService {
         'totalAdded': total,
         'successCount': successCount,
         'failureCount': failureCount,
+        'message': 'Added to download manager',
       };
     } catch (e) {
       return {'success': false, 'error': e.toString()};
@@ -511,131 +715,37 @@ class DownloaderService {
   void dispose() {
     stopProcessing();
   }
-}
 
-// ISOLATE FUNCTIONS (Background Processing)
-
-/// Isolate entry point for gallery processing
-void _processGalleryIsolate(SendPort sendPort) {
-  final receivePort = ReceivePort();
-  sendPort.send(receivePort.sendPort);
-
-  receivePort.listen((message) async {
-    final String baseUrl = message['baseUrl'];
-    final SendPort replyPort = message['replyPort'];
-
-    try {
-      final dio = DioClient().dio;
-      final galleryId = _extractGalleryIdIsolate(baseUrl);
-
-      // Get total pages
-      final totalPages = await _getTotalPages(dio, baseUrl);
-      final Set<ImageData> allImageUrls = {};
-
-      const int batchSize = 5;
-      for (int i = 0; i < totalPages; i += batchSize) {
-        final end = min(i + batchSize, totalPages);
-        final batchFutures = <Future>[];
-
-        for (int j = i; j < end; j++) {
-          batchFutures.add(_processPage(dio, baseUrl, galleryId, j, replyPort));
-        }
-
-        await Future.wait(batchFutures);
-        replyPort.send({
-          'type': 'progress',
-          'currentPage': end,
-          'totalPages': totalPages,
-        });
-      }
-
-      replyPort.send({'type': 'result', 'images': allImageUrls.toList()});
-    } catch (e) {
-      replyPort.send({'type': 'error', 'error': e.toString()});
-    }
-  });
-}
-
-/// Get total number of pages in gallery
-Future<int> _getTotalPages(Dio dio, String url) async {
-  try {
-    final parser = ParserFactory.getParser(url);
-    final headers = <String, String>{
-      'User-Agent': userAgents[Random().nextInt(userAgents.length)],
-    };
-    final response = await dio.get<String>(
-      url,
-      options: Options(headers: headers),
+  static Future<_ParsedPagePayload> _parseInIsolate(
+    String html,
+    String pageUrl,
+    bool isPage0,
+  ) {
+    return Isolate.run(
+      () => _parsePageHtml(html: html, pageUrl: pageUrl, isPage0: isPage0),
     );
-
-    if (response.statusCode == 200 && response.data != null) {
-      final document = parse(response.data!);
-      return parser.getPages(document);
-    }
-    return 1;
-  } catch (e) {
-    return 1;
   }
 }
 
-/// Process a single page
-Future<void> _processPage(
-  Dio dio,
-  String baseUrl,
-  String galleryId,
-  int index,
-  SendPort replyPort,
-) async {
-  try {
-    final pageUrl = _constructPageUrlIsolate(baseUrl, galleryId, index);
-    final headers = <String, String>{
-      'User-Agent': userAgents[Random().nextInt(userAgents.length)],
-    };
-    final response = await dio.get<String>(
-      pageUrl,
-      options: Options(headers: headers),
-    );
-
-    if (response.statusCode == 200 && response.data != null) {
-      final document = parse(response.data!);
-      final parser = ParserFactory.getParser(pageUrl);
-      if (index == 0 && parser is UniversalParser) {
-        final pageTitle = parser.extractTitle(document, pageUrl);
-        replyPort.send({'type': 'title', 'title': pageTitle});
-      }
-      final pageImages = parser.extractImageUrls(document, pageUrl);
-      replyPort.send({'type': 'images', 'images': pageImages});
-    } else {
-      replyPort.send({
-        'type': 'page_error',
-        'page': index,
-        'status': response.statusCode,
-      });
-    }
-  } catch (e) {
-    if (e is DioException) {
-      replyPort.send({
-        'type': 'dio_error',
-        'page': index,
-        'error': e.message,
-        'statusCode': e.response?.statusCode,
-      });
-    } else {
-      replyPort.send({'type': 'error', 'page': index, 'error': e.toString()});
+_ParsedPagePayload _parsePageHtml({
+  required String html,
+  required String pageUrl,
+  required bool isPage0,
+}) {
+  final document = parse(html);
+  final parser = ParserFactory.getParser(pageUrl);
+  final totalPages = isPage0 ? parser.getPages(document) : 1;
+  String? title;
+  if (isPage0 && parser is UniversalParser) {
+    final extracted = parser.extractTitle(document, pageUrl).trim();
+    if (extracted.isNotEmpty) {
+      title = extracted;
     }
   }
-}
-
-// HELPER FUNCTIONS (HTML Parsing & URL Processing)
-
-/// Extract gallery ID from URL (isolate version)
-String _extractGalleryIdIsolate(String url) {
-  final parser = ParserFactory.getParser(url);
-  return parser.extractGalleryId(url);
-}
-
-/// Construct page URL for pagination (isolate version)
-String _constructPageUrlIsolate(String baseUrl, String galleryId, int index) {
-  final parser = ParserFactory.getParser(baseUrl);
-  return parser.constructPageUrl(baseUrl, galleryId, index);
+  final images = parser.extractImageUrls(document, pageUrl);
+  return _ParsedPagePayload(
+    totalPages: totalPages,
+    title: title,
+    images: images,
+  );
 }
